@@ -1,0 +1,11 @@
+services:
+  cloud-iiif:
+    build: .
+    ports:
+      - "8182:8182"
+    environment:
+      CLOUD_IIIF_SOURCE: /data/cloud
+      CLOUD_IIIF_HOST: 0.0.0.0
+      CLOUD_IIIF_PORT: "8182"
+    volumes:
+      - "E:/China_Culture_DB/01_Patterns/Cloud:/data/cloud:ro"
