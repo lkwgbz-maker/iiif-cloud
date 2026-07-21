@@ -356,9 +356,7 @@ def html_page(title: str, body: str) -> bytes:
 
 
 def iiif_base(handler: BaseHTTPRequestHandler, image_id: str | None = None) -> str:
-    host = handler.headers.get("Host") or f"{HOST}:{PORT}"
-    base = f"http://{host}/iiif/3"
-    return f"{base}/{encode_iiif_identifier(image_id)}" if image_id else base
+    return dcriis_core.iiif_base(handler, image_id)
 
 
 def app_base(handler: BaseHTTPRequestHandler) -> str:

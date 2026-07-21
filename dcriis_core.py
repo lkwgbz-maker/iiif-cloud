@@ -4,7 +4,7 @@ import json
 import os
 from pathlib import Path
 from typing import Any, Mapping
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 from http.server import BaseHTTPRequestHandler
 
@@ -19,6 +19,7 @@ DCRIIS_PROFILE_SHAPES_PATH = DCRIIS_PROFILE_DIR / "shapes.ttl"
 
 HOST = os.environ.get("CLOUD_IIIF_HOST", "127.0.0.1")
 PORT = int(os.environ.get("CLOUD_IIIF_PORT", "8182"))
+PUBLIC_BASE_URL = os.environ.get("PUBLIC_BASE_URL", "").strip()
 
 DCRIIS_RECORDS: list[dict[str, Any]] | None = None
 
@@ -48,7 +49,31 @@ def dcriis_record_by_id(resource_id: str, inventory: Mapping[str, Any]) -> dict[
     raise KeyError(resource_id)
 
 
+def configured_public_base_url() -> str | None:
+    raw = PUBLIC_BASE_URL.strip()
+    if not raw:
+        return None
+
+    parsed = urlsplit(raw)
+    if (
+        parsed.scheme not in {"http", "https"}
+        or not parsed.hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or parsed.query
+        or parsed.fragment
+    ):
+        raise ValueError(
+            "PUBLIC_BASE_URL must be an absolute HTTP(S) URL without "
+            "credentials, query, or fragment"
+        )
+    return raw.rstrip("/")
+
+
 def app_base(handler: BaseHTTPRequestHandler) -> str:
+    configured = configured_public_base_url()
+    if configured:
+        return configured
     host = handler.headers.get("Host") or f"{HOST}:{PORT}"
     return f"http://{host}"
 
@@ -83,8 +108,7 @@ def encode_iiif_identifier(image_id: str) -> str:
 
 
 def iiif_base(handler: BaseHTTPRequestHandler, image_id: str | None = None) -> str:
-    host = handler.headers.get("Host") or f"{HOST}:{PORT}"
-    base = f"http://{host}/iiif/3"
+    base = f"{app_base(handler)}/iiif/3"
     return f"{base}/{encode_iiif_identifier(image_id)}" if image_id else base
 
 
