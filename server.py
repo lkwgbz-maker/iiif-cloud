@@ -2,23 +2,37 @@ from __future__ import annotations
 
 import json
 import os
-from html import escape
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path, PurePosixPath
 from typing import Any
-from urllib.parse import quote, unquote
+from urllib.parse import parse_qs, quote, unquote, urlsplit
+
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from PIL import Image
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import dcriis_core
+import dcriis_graph
+import dcriis_graph_view
+import dcriis_reviews
+import dcriis_sources
+import dcriis_source_npm
+import dcriis_view
 
 
 SOURCE_DIR = Path(os.environ.get("CLOUD_IIIF_SOURCE", r"E:\China_Culture_DB\01_Patterns\Cloud"))
-APP_DIR = Path(__file__).resolve().parent
-DCRIIS_DATA_PATH = Path(os.environ.get("DCRIIS_CORE_RECORDS", APP_DIR / "data" / "dcriis_core_records.json"))
+NAMING_INDEX_PATH = Path(os.environ.get("DCRIIS_NAMING_INDEX", SOURCE_DIR / "cloud_pattern_crops" / "naming_check.csv"))
+REVIEW_DATA_PATH = Path(os.environ.get("DCRIIS_REVIEW_DATA", Path(__file__).resolve().parent / "data" / "dcriis_alignment_reviews.json"))
+NPM_SOURCE_ROOT = Path(os.environ.get("DCRIIS_NPM_SOURCE", Path(__file__).resolve().parent / "data" / "sources" / "npm"))
 HOST = os.environ.get("CLOUD_IIIF_HOST", "127.0.0.1")
 PORT = int(os.environ.get("CLOUD_IIIF_PORT", "8182"))
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".webp"}
+MAX_JSON_BODY = 16 * 1024
+
+
+class ReviewStoreError(RuntimeError):
+    pass
 
 
 @dataclass(frozen=True)
@@ -65,7 +79,6 @@ def build_inventory() -> dict[str, ImageItem]:
 
 INVENTORY = build_inventory()
 DIMENSIONS: dict[str, tuple[int, int]] = {}
-DCRIIS_RECORDS: list[dict[str, Any]] | None = None
 
 
 def dimensions(item: ImageItem) -> tuple[int, int]:
@@ -87,24 +100,11 @@ def json_bytes(payload: Any) -> bytes:
 
 
 def load_dcriis_records() -> list[dict[str, Any]]:
-    global DCRIIS_RECORDS
-    if DCRIIS_RECORDS is None:
-        with DCRIIS_DATA_PATH.open("r", encoding="utf-8") as f:
-            records = json.load(f)
-        for record in records:
-            if record["fullImagePath"] not in INVENTORY:
-                raise ValueError(f"Unknown full image path: {record['fullImagePath']}")
-            if record["detailImagePath"] not in INVENTORY:
-                raise ValueError(f"Unknown detail image path: {record['detailImagePath']}")
-        DCRIIS_RECORDS = records
-    return DCRIIS_RECORDS
+    return dcriis_core.load_dcriis_records(INVENTORY)
 
 
 def dcriis_record_by_id(resource_id: str) -> dict[str, Any]:
-    for record in load_dcriis_records():
-        if record["id"] == resource_id:
-            return record
-    raise KeyError(resource_id)
+    return dcriis_core.dcriis_record_by_id(resource_id, INVENTORY)
 
 
 def html_page(title: str, body: str) -> bytes:
@@ -253,6 +253,35 @@ def html_page(title: str, body: str) -> bytes:
       color: var(--muted);
       word-break: break-word;
     }}
+    .lang-toggle {{
+      display: inline-flex;
+      gap: 4px;
+      padding: 4px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: white;
+    }}
+    .lang-toggle button {{
+      min-height: 30px;
+      border: 0;
+      border-radius: 6px;
+      padding: 5px 10px;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      cursor: pointer;
+    }}
+    .lang-toggle button[aria-pressed="true"] {{
+      background: var(--accent);
+      color: white;
+    }}
+    .lang-zh {{ display: none; }}
+    body[data-lang="zh"] .lang-en {{ display: none; }}
+    body[data-lang="zh"] .lang-zh {{ display: inline; }}
+    body[data-lang="zh"] p.lang-zh,
+    body[data-lang="zh"] div.lang-zh,
+    body[data-lang="zh"] section.lang-zh {{ display: block; }}
+    body[data-lang="zh"] li.lang-zh {{ display: list-item; }}
     code {{
       padding: 2px 5px;
       border-radius: 4px;
@@ -274,177 +303,310 @@ def iiif_base(handler: BaseHTTPRequestHandler, image_id: str | None = None) -> s
 
 
 def app_base(handler: BaseHTTPRequestHandler) -> str:
-    host = handler.headers.get("Host") or f"{HOST}:{PORT}"
-    return f"http://{host}"
+    return dcriis_core.app_base(handler)
 
 
 def dcriis_api_base(handler: BaseHTTPRequestHandler) -> str:
-    return f"{app_base(handler)}/dcriis/api"
+    return dcriis_core.dcriis_api_base(handler)
 
 
 def iiif_service_url(handler: BaseHTTPRequestHandler, image_path: str) -> str:
-    return iiif_base(handler, image_path)
+    return dcriis_core.iiif_service_url(handler, image_path)
 
 
 def iiif_image_url(handler: BaseHTTPRequestHandler, image_path: str, region: str = "full", size: str = "max") -> str:
-    return f"{iiif_service_url(handler, image_path)}/{region}/{size}/0/default.jpg"
+    return dcriis_core.iiif_image_url(handler, image_path, region, size)
 
 
 def dcriis_record_public(handler: BaseHTTPRequestHandler, record: dict[str, Any]) -> dict[str, Any]:
-    public = dict(record)
-    public["id"] = f"{dcriis_api_base(handler)}/resources/{record['id']}"
-    public["localId"] = record["id"]
-    public["iiifFullService"] = iiif_service_url(handler, record["fullImagePath"])
-    public["iiifDetailService"] = iiif_service_url(handler, record["detailImagePath"])
-    public["iiifFullImage"] = iiif_image_url(handler, record["fullImagePath"])
-    public["iiifDetailImage"] = iiif_image_url(handler, record["detailImagePath"])
-    public["iiifRegionImage"] = iiif_image_url(handler, record["detailImagePath"], record["region"], "360,")
-    public["iiifFullInfo"] = f"{public['iiifFullService']}/info.json"
-    public["iiifDetailInfo"] = f"{public['iiifDetailService']}/info.json"
-    public["jsonld"] = f"{dcriis_api_base(handler)}/resources/{record['id']}.jsonld"
-    public["annotation"] = f"{dcriis_api_base(handler)}/annotations/{record['id']}"
-    public["profileEvidence"] = [
-        "persistent identifier",
-        "core metadata",
-        "IIIF image service",
-        "IIIF region delivery",
-        "Web Annotation style annotation",
-        "JSON-LD export",
-        "rights and provenance",
-    ]
-    return public
+    return dcriis_core.dcriis_record_public(handler, record)
 
 
 def dcriis_resources_json(handler: BaseHTTPRequestHandler) -> dict[str, Any]:
-    items = [dcriis_record_public(handler, record) for record in load_dcriis_records()]
-    return {
-        "@context": "https://example.org/dcriis/core/context.jsonld",
-        "id": f"{dcriis_api_base(handler)}/resources",
-        "type": "DCRIISResourceCollection",
-        "label": "DCRIIS Core MVP cloud-pattern resources",
-        "total": len(items),
-        "items": items,
-    }
+    return dcriis_core.dcriis_resources_json(handler, INVENTORY)
 
 
 def dcriis_resource_json(handler: BaseHTTPRequestHandler, resource_id: str) -> dict[str, Any]:
-    return dcriis_record_public(handler, dcriis_record_by_id(resource_id))
+    return dcriis_core.dcriis_resource_json(handler, resource_id, INVENTORY)
 
 
 def dcriis_resource_jsonld(handler: BaseHTTPRequestHandler, resource_id: str) -> dict[str, Any]:
-    record = dcriis_record_public(handler, dcriis_record_by_id(resource_id))
-    return {
-        "@context": {
-            "dcriis": "https://example.org/dcriis/core#",
-            "iiif": "http://iiif.io/api/image/3#",
-            "dcterms": "http://purl.org/dc/terms/",
-            "oa": "http://www.w3.org/ns/oa#",
-            "schema": "https://schema.org/",
-            "id": "@id",
-            "type": "@type",
-            "label": "schema:name",
-            "period": "dcriis:period",
-            "resourceType": "dcriis:resourceType",
-            "semanticTags": "dcriis:semanticTag",
-            "visualElements": "dcriis:visualElement",
-            "rights": "schema:usageInfo",
-            "provenance": "dcriis:provenance",
-            "sourceDataset": "dcterms:source",
-            "temporalCoverage": "dcterms:temporal",
-            "subject": "dcterms:subject",
-            "annotation": "oa:hasTarget",
-            "iiifFullService": "dcriis:iiifFullService",
-            "iiifDetailService": "dcriis:iiifDetailService",
-        },
-        "@id": record["id"],
-        "type": record["resourceType"],
-        "dcterms:identifier": record["identifier"],
-        "label": record["label"],
-        "preferredLabel": record["preferredLabel"],
-        "period": record["period"],
-        "temporalCoverage": record["temporalCoverage"],
-        "subject": record["subject"],
-        "culturalContext": record["culturalContext"],
-        "visualElements": record["visualElements"],
-        "semanticTags": record["semanticTags"],
-        "crmClassCandidate": record["crmClassCandidate"],
-        "iiifFullService": record["iiifFullService"],
-        "iiifDetailService": record["iiifDetailService"],
-        "iiifRegionImage": record["iiifRegionImage"],
-        "annotation": record["annotation"],
-        "rights": record["rights"],
-        "provenance": record["provenance"],
-        "sourceDataset": record["sourceDataset"],
-        "relatedStandards": record["relatedStandards"],
-    }
+    return dcriis_core.dcriis_resource_jsonld(handler, resource_id, INVENTORY)
+
+
+def dcriis_resource_html(handler: BaseHTTPRequestHandler, resource_id: str) -> bytes:
+    record = dcriis_resource_json(handler, resource_id)
+    return dcriis_view.dcriis_resource_html(record, html_page)
 
 
 def dcriis_annotation_json(handler: BaseHTTPRequestHandler, resource_id: str) -> dict[str, Any]:
-    record = dcriis_record_public(handler, dcriis_record_by_id(resource_id))
-    canvas = f"{iiif_base(handler)}/canvas/{record['detailImagePath']}"
-    return {
-        "@context": "http://www.w3.org/ns/anno.jsonld",
-        "id": f"{dcriis_api_base(handler)}/annotations/{resource_id}",
-        "type": "Annotation",
-        "motivation": "tagging",
-        "target": f"{canvas}#xywh={record['region']}",
-        "body": {
-            "type": "TextualBody",
-            "purpose": "tagging",
-            "value": ", ".join(record["semanticTags"]),
-            "format": "text/plain",
-        },
-        "creator": {
-            "type": "Software",
-            "name": "DCRIIS Core MVP local service",
-        },
-        "created": "2026-05-22T00:00:00Z",
-        "dcterms:source": record["sourceDataset"],
-        "dcriisResource": record["id"],
-        "iiifRegionImage": record["iiifRegionImage"],
-    }
+    return dcriis_core.dcriis_annotation_json(handler, resource_id, INVENTORY)
+
+
+def dcriis_npm_thumbnail_bytes(asset_path: str) -> bytes:
+    if not asset_path or "\\" in asset_path:
+        raise KeyError(asset_path)
+    pure = PurePosixPath(asset_path)
+    if pure.is_absolute() or ".." in pure.parts or len(pure.parts) < 2:
+        raise KeyError(asset_path)
+
+    version = pure.parts[0]
+    relative = PurePosixPath(*pure.parts[1:]).as_posix()
+    snapshot = dcriis_npm_snapshot()
+    allowed = {record["thumbnailPath"] for record in snapshot["records"]}
+    if version != snapshot["version"] or relative not in allowed:
+        raise KeyError(asset_path)
+
+    path = NPM_SOURCE_ROOT / "snapshots" / version / Path(*pure.parts[1:])
+    return path.read_bytes()
 
 
 def dcriis_conformance_json(handler: BaseHTTPRequestHandler) -> dict[str, Any]:
+    bundles = dcriis_source_bundles(handler)
+    adapters = [bundle["dataset"]["sourceId"] for bundle in bundles]
+    return dcriis_core.dcriis_conformance_json(
+        handler,
+        INVENTORY,
+        {
+            "sourceAdapterCount": len(adapters),
+            "sourceAdapters": adapters,
+        },
+    )
+
+
+def dcriis_review_events() -> list[Any]:
+    try:
+        return dcriis_reviews.load_reviews(REVIEW_DATA_PATH)
+    except (OSError, json.JSONDecodeError, ValueError) as exc:
+        raise ReviewStoreError("Review store is unavailable") from exc
+
+
+def dcriis_source_records() -> list[dict[str, Any]]:
+    return dcriis_sources.load_naming_index(NAMING_INDEX_PATH)
+
+
+def dcriis_npm_snapshot() -> dict[str, Any]:
+    return dcriis_source_npm.load_snapshot(NPM_SOURCE_ROOT)
+
+
+def dcriis_source_bundles(
+    handler: BaseHTTPRequestHandler,
+) -> list[dict[str, Any]]:
+    return dcriis_sources.build_source_bundles(
+        handler,
+        dcriis_core.load_dcriis_records(INVENTORY),
+        dcriis_source_records(),
+        dcriis_npm_snapshot(),
+    )
+
+
+def dcriis_generated_alignment_assertions(handler: BaseHTTPRequestHandler) -> list[dict[str, Any]]:
+    return [
+        dict(assertion)
+        for bundle in dcriis_source_bundles(handler)
+        for assertion in bundle["alignments"]
+    ]
+
+
+def dcriis_alignment_assertions(handler: BaseHTTPRequestHandler) -> list[dict[str, Any]]:
+    assertions = dcriis_generated_alignment_assertions(handler)
+    return dcriis_reviews.apply_review_state(handler, assertions, dcriis_review_events())
+
+
+def dcriis_sources_json(handler: BaseHTTPRequestHandler) -> dict[str, Any]:
+    return dcriis_sources.sources_json(handler, dcriis_source_bundles(handler))
+
+
+def dcriis_source_dataset_json(
+    handler: BaseHTTPRequestHandler,
+    dataset_id: str = dcriis_sources.DATASET_ID,
+) -> dict[str, Any]:
+    return dcriis_sources.source_dataset_json(
+        handler,
+        dcriis_source_bundles(handler),
+        dataset_id,
+    )
+
+
+def dcriis_source_record_json(
+    handler: BaseHTTPRequestHandler,
+    dataset_id: str,
+    source_id: str | None = None,
+) -> dict[str, Any]:
+    if source_id is None:
+        source_id = dataset_id
+        dataset_id = dcriis_sources.DATASET_ID
+    bundle = dcriis_sources.source_bundle_by_id(
+        dcriis_source_bundles(handler),
+        dataset_id,
+    )
+    return dcriis_sources.source_record_by_id(
+        handler,
+        bundle["records"],
+        source_id,
+        dataset_id,
+    )
+
+
+def dcriis_alignments_json(
+    handler: BaseHTTPRequestHandler,
+    filters: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    return dcriis_sources.alignments_json(
+        handler,
+        dcriis_alignment_assertions(handler),
+        filters,
+    )
+
+
+def dcriis_alignment_json(handler: BaseHTTPRequestHandler, alignment_id: str) -> dict[str, Any]:
+    return dcriis_sources.alignment_by_id(dcriis_alignment_assertions(handler), alignment_id)
+
+
+def dcriis_reviews_json(handler: BaseHTTPRequestHandler) -> dict[str, Any]:
+    return dcriis_reviews.reviews_json(handler, dcriis_review_events())
+
+
+def dcriis_alignment_reviews_json(handler: BaseHTTPRequestHandler, alignment_id: str) -> dict[str, Any]:
+    assertion = dcriis_sources.alignment_by_id(
+        dcriis_generated_alignment_assertions(handler),
+        alignment_id,
+    )
+    return dcriis_reviews.alignment_reviews_json(
+        handler,
+        dcriis_review_events(),
+        alignment_id,
+        assertion["evidenceFingerprint"],
+    )
+
+
+def dcriis_create_review(
+    handler: BaseHTTPRequestHandler,
+    alignment_id: str,
+    payload: Any,
+) -> dict[str, str]:
+    assertions = dcriis_generated_alignment_assertions(handler)
+    assertion = dcriis_sources.alignment_by_id(assertions, alignment_id)
+    dcriis_review_events()
+    try:
+        return dcriis_reviews.append_review(
+            REVIEW_DATA_PATH,
+            alignment_id,
+            assertion["evidenceFingerprint"],
+            payload,
+        )
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ReviewStoreError("Review store is unavailable") from exc
+
+
+def dcriis_resource_alignments_json(handler: BaseHTTPRequestHandler, resource_id: str) -> dict[str, Any]:
+    dcriis_core.dcriis_record_by_id(resource_id, INVENTORY)
+    return dcriis_sources.resource_alignments_json(handler, dcriis_alignment_assertions(handler), resource_id)
+
+
+def dcriis_graph_source_records(handler: BaseHTTPRequestHandler) -> list[dict[str, Any]]:
+    records = []
+    for bundle in dcriis_source_bundles(handler):
+        dataset = bundle["dataset"]
+        dataset_id = dataset["sourceId"]
+        for source_record in bundle["records"]:
+            public_record = dcriis_sources.source_record_public(
+                handler,
+                source_record,
+                dataset_id,
+            )
+            if dataset.get("snapshotChecksum"):
+                public_record["snapshotChecksum"] = dataset["snapshotChecksum"]
+            records.append(public_record)
+    return records
+
+
+def dcriis_rdf_graph(handler: BaseHTTPRequestHandler) -> Any:
+    records = dcriis_core.dcriis_public_records(handler, INVENTORY)
+    source_records = dcriis_graph_source_records(handler)
+    return dcriis_graph.build_graph(
+        records,
+        dcriis_alignment_assertions(handler),
+        source_records,
+    )
+
+
+def dcriis_graph_json(handler: BaseHTTPRequestHandler) -> dict[str, Any]:
+    records = dcriis_core.dcriis_public_records(handler, INVENTORY)
+    source_records = dcriis_graph_source_records(handler)
+    alignments = dcriis_alignment_assertions(handler)
+    graph = dcriis_graph.build_graph(records, alignments, source_records)
+    api_base = dcriis_api_base(handler)
     return {
-        "@context": "https://example.org/dcriis/core/context.jsonld",
-        "id": f"{dcriis_api_base(handler)}/conformance",
-        "type": "DCRIISConformanceStatement",
-        "profile": "DCRIIS Core MVP",
-        "profileVersion": "0.1-mvp",
-        "implements": [
-            "DCRIIS Core Profile",
-            "IIIF Image API reuse pattern",
-            "W3C Web Annotation style tagging pattern",
-            "JSON-LD resource description pattern",
-        ],
-        "requiredCapabilities": [
-            "persistent local identifiers",
-            "core cultural metadata",
-            "IIIF image service",
-            "IIIF region delivery",
-            "W3C Web Annotation style annotation",
-            "resource retrieval API",
-            "JSON-LD export",
-            "rights and provenance statements",
-        ],
-        "recommendedCapabilities": [
-            "semantic tags",
-            "IIIF presentation link",
-            "CIDOC CRM class candidate",
-            "source dataset statement",
-            "human-readable profile evidence in the demo page",
-        ],
-        "outOfScope": [
-            "production auth",
-            "complete CIDOC CRM mapping",
-            "full IIIF compliance",
-            "full dataset cataloguing",
-            "public rights clearance",
-        ],
-        "resourceCount": len(load_dcriis_records()),
-        "demo": f"{app_base(handler)}/dcriis",
+        "@context": f"{api_base}/profile/context.jsonld",
+        "id": f"{api_base}/graph",
+        "type": "DCRIISGraphService",
+        "visualization": f"{app_base(handler)}/dcriis/graph",
+        "resourceCount": len(records),
+        "sourceRecordCount": len(source_records),
+        "alignmentCount": len(alignments),
+        "tripleCount": len(graph),
+        "store": "RDFLib in-memory graph",
+        "readOnly": True,
+        "formats": {
+            "turtle": f"{api_base}/graph.ttl",
+            "jsonld": f"{api_base}/graph.jsonld",
+        },
+        "sparql": f"{api_base}/sparql",
+        "shaclReport": f"{api_base}/shacl-report",
+        "profile": f"{api_base}/profile",
     }
+
+
+def dcriis_graph_turtle(handler: BaseHTTPRequestHandler) -> str:
+    return dcriis_graph.serialize_graph(dcriis_rdf_graph(handler), "turtle")
+
+
+def dcriis_graph_jsonld(handler: BaseHTTPRequestHandler) -> str:
+    return dcriis_graph.serialize_graph(dcriis_rdf_graph(handler), "json-ld")
+
+
+def dcriis_shacl_report_json(handler: BaseHTTPRequestHandler) -> dict[str, Any]:
+    return dcriis_graph.validate_graph(
+        dcriis_rdf_graph(handler),
+        dcriis_core.load_dcriis_profile_shapes(),
+    )
+
+
+def dcriis_sparql_json(handler: BaseHTTPRequestHandler, query: str) -> dict[str, Any]:
+    return dcriis_graph.execute_readonly_sparql(dcriis_rdf_graph(handler), query)
+
+def dcriis_profile_json(handler: BaseHTTPRequestHandler) -> dict[str, Any]:
+    return dcriis_core.dcriis_profile_json(handler)
+
+
+def dcriis_validation_json(handler: BaseHTTPRequestHandler) -> dict[str, Any]:
+    return dcriis_core.dcriis_validation_json(handler, INVENTORY)
+
+
+def dcriis_profile_context_json() -> dict[str, Any]:
+    return dcriis_core.load_dcriis_profile_context()
+
+
+def dcriis_profile_schema_json() -> dict[str, Any]:
+    return dcriis_core.load_dcriis_profile_schema()
+
+
+def dcriis_profile_shapes() -> str:
+    return dcriis_core.load_dcriis_profile_shapes()
+
+
+def dcriis_home_html(handler: BaseHTTPRequestHandler) -> bytes:
+    records = dcriis_core.dcriis_public_records(handler, INVENTORY)
+    return dcriis_view.dcriis_home_html(records, html_page)
+
+def dcriis_review_html(handler: BaseHTTPRequestHandler) -> bytes:
+    return dcriis_view.dcriis_review_html(dcriis_alignment_assertions(handler), html_page)
+
+
+def dcriis_graph_html(handler: BaseHTTPRequestHandler) -> bytes:
+    return dcriis_graph_view.dcriis_graph_html(html_page)
+
 
 
 def info_json(handler: BaseHTTPRequestHandler, item: ImageItem) -> dict[str, Any]:
@@ -613,11 +775,13 @@ def manifest_json(handler: BaseHTTPRequestHandler, group: str) -> dict[str, Any]
 
 
 class Handler(BaseHTTPRequestHandler):
-    def send_body(self, status: int, body: bytes, content_type: str) -> None:
+    def send_body(self, status: int, body: bytes, content_type: str, headers: dict[str, str] | None = None) -> None:
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Access-Control-Allow-Origin", "*")
+        for name, value in (headers or {}).items():
+            self.send_header(name, value)
         self.end_headers()
         self.wfile.write(body)
 
@@ -627,15 +791,111 @@ class Handler(BaseHTTPRequestHandler):
     def send_error_json(self, status: int, message: str) -> None:
         self.send_json({"error": message}, status)
 
+    def read_json_body(self) -> dict[str, Any]:
+        content_length = self.headers.get("Content-Length")
+        if content_length is None:
+            raise ValueError("Content-Length is required")
+        try:
+            length = int(content_length)
+        except ValueError as exc:
+            raise ValueError("Content-Length must be an integer") from exc
+        if length < 1 or length > MAX_JSON_BODY:
+            raise ValueError(f"JSON body must be between 1 and {MAX_JSON_BODY} bytes")
+
+        try:
+            body = self.rfile.read(length).decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise ValueError("JSON body must be valid UTF-8") from exc
+        try:
+            payload = json.loads(body)
+        except json.JSONDecodeError as exc:
+            raise ValueError("Malformed JSON body") from exc
+        if not isinstance(payload, dict):
+            raise ValueError("JSON body must be an object")
+        return payload
+
     def do_GET(self) -> None:
-        path = self.path.split("?", 1)[0]
+        request_url = urlsplit(self.path)
+        path = request_url.path
+        query_params = parse_qs(request_url.query, keep_blank_values=True)
         try:
             if path == "/":
                 return self.handle_home()
             if path == "/dcriis":
                 return self.handle_dcriis_home()
+            if path == "/dcriis/review":
+                return self.send_body(200, dcriis_review_html(self), "text/html; charset=utf-8")
+            if path == "/dcriis/graph":
+                return self.send_body(200, dcriis_graph_html(self), "text/html; charset=utf-8")
+            npm_asset_prefix = "/dcriis/source-assets/npm/"
+            if path.startswith(npm_asset_prefix):
+                asset_path = unquote(path.removeprefix(npm_asset_prefix))
+                return self.send_body(
+                    200,
+                    dcriis_npm_thumbnail_bytes(asset_path),
+                    "image/jpeg",
+                )
+            if path == "/dcriis/api/profile":
+                return self.send_json(dcriis_profile_json(self))
+            if path == "/dcriis/api/profile/context.jsonld":
+                return self.send_json(dcriis_profile_context_json())
+            if path == "/dcriis/api/profile/schema.json":
+                return self.send_json(dcriis_profile_schema_json())
+            if path.startswith("/id/"):
+                return self.handle_dcriis_identifier(unquote(path.removeprefix("/id/")))
+            if path == "/dcriis/api/profile/shapes.ttl":
+                return self.send_body(200, dcriis_profile_shapes().encode("utf-8"), "text/turtle; charset=utf-8")
+            if path == "/dcriis/api/validation":
+                return self.send_json(dcriis_validation_json(self))
+            if path == "/dcriis/api/graph":
+                return self.send_json(dcriis_graph_json(self))
+            if path == "/dcriis/api/graph.ttl":
+                return self.send_body(200, dcriis_graph_turtle(self).encode("utf-8"), "text/turtle; charset=utf-8")
+            if path == "/dcriis/api/graph.jsonld":
+                return self.send_body(200, dcriis_graph_jsonld(self).encode("utf-8"), "application/ld+json; charset=utf-8")
+            if path == "/dcriis/api/shacl-report":
+                return self.send_json(dcriis_shacl_report_json(self))
+            if path == "/dcriis/api/sparql":
+                query = (query_params.get("query") or [""])[0]
+                return self.send_body(
+                    200,
+                    json_bytes(dcriis_sparql_json(self, query)),
+                    "application/sparql-results+json; charset=utf-8",
+                )
+            if path == "/dcriis/api/sources":
+                return self.send_json(dcriis_sources_json(self))
+            source_prefix = "/dcriis/api/sources/"
+            if path.startswith(source_prefix):
+                source_parts = path.removeprefix(source_prefix).split("/")
+                dataset_id = unquote(source_parts[0])
+                if len(source_parts) == 1:
+                    return self.send_json(dcriis_source_dataset_json(self, dataset_id))
+                if len(source_parts) == 3 and source_parts[1] == "records":
+                    return self.send_json(
+                        dcriis_source_record_json(
+                            self, dataset_id, unquote(source_parts[2])
+                        )
+                    )
+                raise KeyError(path)
+            if path == "/dcriis/api/alignments":
+                return self.send_json(dcriis_alignments_json(self, query_params))
+            if path == "/dcriis/api/reviews":
+                return self.send_json(dcriis_reviews_json(self))
+            if path.startswith("/dcriis/api/alignments/"):
+                if path.endswith("/reviews"):
+                    alignment_id = unquote(
+                        path.removeprefix("/dcriis/api/alignments/").removesuffix("/reviews")
+                    )
+                    return self.send_json(dcriis_alignment_reviews_json(self, alignment_id))
+                alignment_id = unquote(path.removeprefix("/dcriis/api/alignments/"))
+                return self.send_json(dcriis_alignment_json(self, alignment_id))
             if path == "/dcriis/api/resources":
                 return self.send_json(dcriis_resources_json(self))
+            if path.startswith("/dcriis/api/resources/") and path.endswith("/alignments"):
+                resource_id = unquote(
+                    path.removeprefix("/dcriis/api/resources/").removesuffix("/alignments").rstrip("/")
+                )
+                return self.send_json(dcriis_resource_alignments_json(self, resource_id))
             if path.startswith("/dcriis/api/resources/"):
                 return self.handle_dcriis_resource(path.removeprefix("/dcriis/api/resources/"))
             if path.startswith("/dcriis/api/annotations/"):
@@ -655,8 +915,52 @@ class Handler(BaseHTTPRequestHandler):
             self.send_error_json(404, "Not found")
         except KeyError:
             self.send_error_json(404, "Unknown image or manifest")
+        except ReviewStoreError as exc:
+            self.log_error("Review store failure: %s", exc.__cause__ or exc)
+            self.send_error_json(500, "Review store is unavailable")
         except ValueError as exc:
             self.send_error_json(400, str(exc))
+        except dcriis_source_npm.SourceSnapshotError as exc:
+            self.log_error("Source snapshot failure: %s", exc)
+            self.send_json(
+                {
+                    "error": "Source snapshot is unavailable",
+                    "code": "source_snapshot_error",
+                    "source": exc.dataset_id,
+                },
+                500,
+            )
+
+    def do_POST(self) -> None:
+        path = urlsplit(self.path).path
+        alignment_prefix = "/dcriis/api/alignments/"
+        if not path.startswith(alignment_prefix) or not path.endswith("/reviews"):
+            return self.send_error_json(404, "Not found")
+
+        alignment_id = unquote(
+            path.removeprefix(alignment_prefix).removesuffix("/reviews")
+        )
+        try:
+            payload = self.read_json_body()
+            review = dcriis_create_review(self, alignment_id, payload)
+            self.send_json(review, 201)
+        except KeyError:
+            self.send_error_json(404, "Unknown alignment")
+        except ReviewStoreError as exc:
+            self.log_error("Review store failure: %s", exc.__cause__ or exc)
+            self.send_error_json(500, "Review store is unavailable")
+        except ValueError as exc:
+            self.send_error_json(400, str(exc))
+        except dcriis_source_npm.SourceSnapshotError as exc:
+            self.log_error("Source snapshot failure: %s", exc)
+            self.send_json(
+                {
+                    "error": "Source snapshot is unavailable",
+                    "code": "source_snapshot_error",
+                    "source": exc.dataset_id,
+                },
+                500,
+            )
 
     def handle_home(self) -> None:
         groups = grouped_items()
@@ -706,83 +1010,45 @@ class Handler(BaseHTTPRequestHandler):
     def handle_dcriis_resource(self, resource_path: str) -> None:
         if resource_path.endswith(".jsonld"):
             resource_id = resource_path.removesuffix(".jsonld")
-            return self.send_json(dcriis_resource_jsonld(self, resource_id))
+            return self.send_body(200, json_bytes(dcriis_resource_jsonld(self, resource_id)), "application/ld+json; charset=utf-8")
         return self.send_json(dcriis_resource_json(self, resource_path))
 
     def handle_dcriis_home(self) -> None:
-        records = [dcriis_record_public(self, record) for record in load_dcriis_records()]
-        periods = sorted({record["period"] for record in records})
-        cards = []
-        for record in records:
-            tags = " ".join(record["semanticTags"])
-            card_tags = " ".join(f"<span>{escape(tag)}</span>" for tag in record["semanticTags"])
-            cards.append(
-                f"""<article class="card dcriis-card" data-period="{escape(record['period'])}" data-search="{escape((record['localId'] + ' ' + record['label'] + ' ' + tags).lower())}">
-  <img class="thumb" src="{record['iiifRegionImage']}" alt="">
-  <div class="meta">
-    <div class="name">{escape(record['label'])}</div>
-    <div class="sub">{escape(record['period'])} · {escape(record['resourceType'])}</div>
-    <div class="kv"><strong>Identifier:</strong> {escape(record['identifier'])}</div>
-    <div class="kv"><strong>CRM candidate:</strong> {escape(record['crmClassCandidate'])}</div>
-    <p class="summary">{escape(record['culturalContext'])}</p>
-    <div class="tags">{card_tags}</div>
-    <div class="kv"><strong>Evidence:</strong> IIIF · Annotation · JSON-LD · rights/provenance</div>
-    <div class="toolbar compact">
-      <a class="button" href="{record['iiifFullImage']}">Full</a>
-      <a class="button" href="{record['iiifDetailImage']}">Detail</a>
-      <a class="button" href="{record['iiifRegionImage']}">Region</a>
-      <a class="button" href="{record['jsonld']}">JSON-LD</a>
-      <a class="button" href="{record['annotation']}">Annotation</a>
-    </div>
-  </div>
-</article>"""
+        self.send_body(200, dcriis_home_html(self), "text/html; charset=utf-8")
+
+    def handle_dcriis_identifier(self, resource_id: str) -> None:
+        media_type = dcriis_core.negotiate_resource_media_type(self.headers.get("Accept"))
+        headers = {
+            "Vary": "Accept",
+            "Link": f'<{dcriis_api_base(self)}/profile>; rel="profile"',
+        }
+        if media_type is None:
+            return self.send_body(
+                406,
+                json_bytes({"error": "No acceptable representation is available"}),
+                "application/json; charset=utf-8",
+                headers,
             )
-        options = "".join(f'<option value="{escape(period)}">{escape(period)}</option>' for period in periods)
-        body = f"""<header>
-  <h1>DCRIIS Core MVP</h1>
-  <p>Ten curated cloud-pattern resources demonstrating DCRIIS metadata, IIIF image delivery, annotation, retrieval, and JSON-LD export.</p>
-  <div class="toolbar">
-    <a class="button" href="/">IIIF collection</a>
-    <a class="button" href="/dcriis/api/resources">Resources API</a>
-    <a class="button" href="/dcriis/api/conformance">Conformance</a>
-  </div>
-</header>
-<main>
-  <section class="evidence">
-    <h2>DCRIIS Core Profile evidence</h2>
-    <p>This MVP demonstrates the minimum interoperability path from cultural metadata to IIIF delivery, Web Annotation style tagging, JSON-LD export, and a machine-readable conformance statement.</p>
-    <ul>
-      <li>Persistent DCRIIS identifiers for 10 curated cloud-pattern records</li>
-      <li>Core metadata with temporal coverage, subject, rights and provenance</li>
-      <li>IIIF image services and region delivery for full/detail resources</li>
-      <li>W3C Web Annotation style tags targeting IIIF image regions</li>
-      <li>JSON-LD resource descriptions with DCRIIS, DCTERMS, OA, IIIF and Schema context terms</li>
-      <li>Conformance statement distinguishing required, recommended and out-of-scope capabilities</li>
-    </ul>
-  </section>
-  <section class="filters">
-    <input id="q" type="search" placeholder="Search id, label, tag">
-    <select id="period"><option value="">All periods</option>{options}</select>
-  </section>
-  <section class="grid dcriis-grid">{''.join(cards)}</section>
-</main>
-<script>
-const q = document.querySelector('#q');
-const period = document.querySelector('#period');
-const cards = Array.from(document.querySelectorAll('.dcriis-card'));
-function applyFilters() {{
-  const query = q.value.trim().toLowerCase();
-  const selected = period.value;
-  for (const card of cards) {{
-    const matchesText = !query || card.dataset.search.includes(query);
-    const matchesPeriod = !selected || card.dataset.period === selected;
-    card.style.display = matchesText && matchesPeriod ? '' : 'none';
-  }}
-}}
-q.addEventListener('input', applyFilters);
-period.addEventListener('change', applyFilters);
-</script>"""
-        self.send_body(200, html_page("DCRIIS Core MVP", body), "text/html; charset=utf-8")
+        if media_type == "application/ld+json":
+            return self.send_body(
+                200,
+                json_bytes(dcriis_resource_jsonld(self, resource_id)),
+                "application/ld+json; charset=utf-8",
+                headers,
+            )
+        if media_type == "application/json":
+            return self.send_body(
+                200,
+                json_bytes(dcriis_resource_json(self, resource_id)),
+                "application/json; charset=utf-8",
+                headers,
+            )
+        return self.send_body(
+            200,
+            dcriis_resource_html(self, resource_id),
+            "text/html; charset=utf-8",
+            headers,
+        )
 
     def handle_image_api(self, rest: str) -> None:
         if rest.endswith("/info.json"):

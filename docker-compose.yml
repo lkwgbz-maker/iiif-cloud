@@ -9,3 +9,4 @@ services:
       CLOUD_IIIF_PORT: "8182"
     volumes:
       - "E:/China_Culture_DB/01_Patterns/Cloud:/data/cloud:ro"
+      - "./data:/app/data"

@@ -1,0 +1,83 @@
+{
+  "sourceId": "national-palace-museum-iiif",
+  "label": "National Palace Museum, Taipei digital collection",
+  "department": "U",
+  "rights": "https://creativecommons.org/licenses/by/4.0/",
+  "attributionTemplate": "{title} The National Palace Museum, Taipei, CC BY 4.0 @ www.npm.gov.tw",
+  "refreshMode": "manual immutable snapshot",
+  "items": [
+    {
+      "cid": "2560",
+      "preferredLabelZh": "勾雲紋系璧",
+      "preferredLabel": "Jade bi disc with interlocking cloud pattern",
+      "detailUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/2560?dep=U",
+      "manifestUrl": "https://digitalarchive.npm.gov.tw/Integrate/GetJson?cid=2560&dept=U"
+    },
+    {
+      "cid": "3319",
+      "preferredLabelZh": "三角雲紋壺",
+      "preferredLabel": "Hu jar with triangular cloud pattern",
+      "detailUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/3319?dep=U",
+      "manifestUrl": "https://digitalarchive.npm.gov.tw/Integrate/GetJson?cid=3319&dept=U"
+    },
+    {
+      "cid": "55377",
+      "preferredLabelZh": "玉雲紋劍首",
+      "preferredLabel": "Jade sword pommel with cloud decoration",
+      "detailUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/55377?dep=U",
+      "manifestUrl": "https://digitalarchive.npm.gov.tw/Integrate/GetJson?cid=55377&dept=U"
+    },
+    {
+      "cid": "6978",
+      "preferredLabelZh": "雲紋壺",
+      "preferredLabel": "Hu wine vessel with cloud pattern",
+      "detailUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/6978?dep=U",
+      "manifestUrl": "https://digitalarchive.npm.gov.tw/Integrate/GetJson?cid=6978&dept=U"
+    },
+    {
+      "cid": "6784",
+      "preferredLabelZh": "盤雲紋硯滴",
+      "preferredLabel": "Water dropper with cloud pattern",
+      "detailUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/6784?dep=U",
+      "manifestUrl": "https://digitalarchive.npm.gov.tw/Integrate/GetJson?cid=6784&dept=U"
+    },
+    {
+      "cid": "25988",
+      "preferredLabelZh": "剔犀雲紋盒",
+      "preferredLabel": "Black tixi lacquer box with cloud pattern",
+      "objectTypeFallback": "漆器",
+      "detailUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/25988?dep=U",
+      "manifestUrl": "https://digitalarchive.npm.gov.tw/Integrate/GetJson?cid=25988&dept=U"
+    },
+    {
+      "cid": "55814",
+      "preferredLabelZh": "仿漢雲紋玉管",
+      "preferredLabel": "Jade tube with cloud pattern in Han style",
+      "detailUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/55814?dep=U",
+      "manifestUrl": "https://digitalarchive.npm.gov.tw/Integrate/GetJson?cid=55814&dept=U"
+    },
+    {
+      "cid": "46282",
+      "preferredLabelZh": "雲紋木架",
+      "preferredLabel": "Wood stand with cloud pattern",
+      "objectTypeFallback": "木器",
+      "temporalCoverageFallback": "清",
+      "detailUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/46282?dep=U",
+      "manifestUrl": "https://digitalarchive.npm.gov.tw/Integrate/GetJson?cid=46282&dept=U"
+    },
+    {
+      "cid": "48999",
+      "preferredLabelZh": "玉雲紋筒",
+      "preferredLabel": "Jade incense holder with cloud pattern",
+      "detailUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/48999?dep=U",
+      "manifestUrl": "https://digitalarchive.npm.gov.tw/Integrate/GetJson?cid=48999&dept=U"
+    },
+    {
+      "cid": "44988",
+      "preferredLabelZh": "銀銅合金鏤空如意雲飾件",
+      "preferredLabel": "Silver-copper alloy ornament with openwork ruyi-cloud decoration",
+      "detailUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/44988?dep=U",
+      "manifestUrl": "https://digitalarchive.npm.gov.tw/Integrate/GetJson?cid=44988&dept=U"
+    }
+  ]
+}
