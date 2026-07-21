@@ -10,6 +10,14 @@ import server
 
 REAL_CLOUD_SOURCE = os.environ.get("CLOUD_IIIF_INTEGRATION_SOURCE")
 REAL_NPM_SOURCE = os.environ.get("DCRIIS_NPM_INTEGRATION_SOURCE")
+REPOSITORY_NPM_SOURCE = Path(__file__).resolve().parent / "data" / "sources" / "npm"
+
+
+class RepositoryNpmSnapshotTests(unittest.TestCase):
+    def test_committed_snapshot_passes_integrity_validation(self):
+        snapshot = dcriis_source_npm.load_snapshot(REPOSITORY_NPM_SOURCE)
+        self.assertEqual(snapshot["datasetId"], "national-palace-museum-iiif")
+        self.assertEqual(len(snapshot["records"]), 10)
 
 
 @unittest.skipUnless(

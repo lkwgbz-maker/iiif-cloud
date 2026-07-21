@@ -1,0 +1,2 @@
+# Snapshot integrity hashes cover exact bytes; never normalize or clean payloads.
+data/sources/npm/snapshots/** -text -whitespace
