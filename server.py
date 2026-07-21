@@ -1,10 +1,15 @@
 from __future__ import annotations
 
 import json
+import math
 import os
+import secrets
+import time
+from collections import deque
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path, PurePosixPath
+from threading import Lock
 from typing import Any
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
@@ -29,6 +34,24 @@ HOST = os.environ.get("CLOUD_IIIF_HOST", "127.0.0.1")
 PORT = int(os.environ.get("CLOUD_IIIF_PORT", "8182"))
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".webp"}
 MAX_JSON_BODY = 16 * 1024
+MAX_OUTPUT_WIDTH = int(os.environ.get("CLOUD_IIIF_MAX_WIDTH", "4096"))
+MAX_OUTPUT_HEIGHT = int(os.environ.get("CLOUD_IIIF_MAX_HEIGHT", "4096"))
+MAX_OUTPUT_AREA = int(os.environ.get("CLOUD_IIIF_MAX_AREA", "16777216"))
+IIIF_INFO_MEDIA_TYPE = 'application/ld+json; profile="http://iiif.io/api/image/3/context.json"'
+
+REVIEW_TOKEN = os.environ.get("DCRIIS_REVIEW_TOKEN", "")
+REVIEW_ALLOWED_ORIGINS = frozenset(
+    origin.strip()
+    for origin in os.environ.get(
+        "DCRIIS_REVIEW_ALLOWED_ORIGINS",
+        f"http://{HOST}:{PORT},http://localhost:{PORT}",
+    ).split(",")
+    if origin.strip()
+)
+REVIEW_RATE_LIMIT = int(os.environ.get("DCRIIS_REVIEW_RATE_LIMIT", "30"))
+REVIEW_RATE_WINDOW = int(os.environ.get("DCRIIS_REVIEW_RATE_WINDOW", "60"))
+REVIEW_REQUESTS: dict[str, deque[float]] = {}
+REVIEW_RATE_LOCK = Lock()
 
 
 class ReviewStoreError(RuntimeError):
@@ -50,6 +73,10 @@ def posix_rel(path: Path) -> str:
 
 def image_id_for(rel_path: str) -> str:
     return rel_path
+
+
+def encode_iiif_identifier(image_id: str) -> str:
+    return quote(image_id, safe=":")
 
 
 def public_label(rel_path: str) -> str:
@@ -97,6 +124,38 @@ def grouped_items() -> dict[str, list[ImageItem]]:
 
 def json_bytes(payload: Any) -> bytes:
     return json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
+
+
+def review_request_error(handler: BaseHTTPRequestHandler) -> tuple[int, str, dict[str, str]] | None:
+    if not REVIEW_TOKEN:
+        return 503, "Review writes are disabled until DCRIIS_REVIEW_TOKEN is configured", {}
+
+    authorization = handler.headers.get("Authorization") or ""
+    if not secrets.compare_digest(authorization, f"Bearer {REVIEW_TOKEN}"):
+        return 401, "A valid review bearer token is required", {"WWW-Authenticate": "Bearer"}
+
+    media_type = (handler.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+    if media_type != "application/json":
+        return 415, "Content-Type must be application/json", {}
+
+    origin = handler.headers.get("Origin")
+    if origin and origin not in REVIEW_ALLOWED_ORIGINS:
+        return 403, "Origin is not allowed for review writes", {}
+
+    client_address = getattr(handler, "client_address", ("unknown", 0))
+    client_key = str(client_address[0])
+    now = time.monotonic()
+    with REVIEW_RATE_LOCK:
+        requests = REVIEW_REQUESTS.setdefault(client_key, deque())
+        cutoff = now - REVIEW_RATE_WINDOW
+        while requests and requests[0] <= cutoff:
+            requests.popleft()
+        if len(requests) >= REVIEW_RATE_LIMIT:
+            retry_after = max(1, math.ceil(REVIEW_RATE_WINDOW - (now - requests[0])))
+            return 429, "Review write rate limit exceeded", {"Retry-After": str(retry_after)}
+        requests.append(now)
+
+    return None
 
 
 def load_dcriis_records() -> list[dict[str, Any]]:
@@ -299,7 +358,7 @@ def html_page(title: str, body: str) -> bytes:
 def iiif_base(handler: BaseHTTPRequestHandler, image_id: str | None = None) -> str:
     host = handler.headers.get("Host") or f"{HOST}:{PORT}"
     base = f"http://{host}/iiif/3"
-    return f"{base}/{image_id}" if image_id else base
+    return f"{base}/{encode_iiif_identifier(image_id)}" if image_id else base
 
 
 def app_base(handler: BaseHTTPRequestHandler) -> str:
@@ -619,34 +678,79 @@ def info_json(handler: BaseHTTPRequestHandler, item: ImageItem) -> dict[str, Any
         "profile": "level1",
         "width": width,
         "height": height,
-        "sizes": [
-            {"width": min(width, 200), "height": round(height * min(width, 200) / width)},
-            {"width": min(width, 800), "height": round(height * min(width, 800) / width)},
-        ],
+        "maxWidth": MAX_OUTPUT_WIDTH,
+        "maxHeight": MAX_OUTPUT_HEIGHT,
+        "maxArea": MAX_OUTPUT_AREA,
+        "extraFormats": ["png"],
+        "extraQualities": ["color", "gray"],
+        "extraFeatures": ["regionByPct", "sizeByConfinedWh", "sizeByWh"],
     }
 
 
-def resize_image(image: Image.Image, size_spec: str) -> Image.Image:
-    if size_spec in {"max", "full"}:
-        return image.copy()
+def constrained_size(width: int, height: int) -> tuple[int, int]:
+    scale = min(
+        1.0,
+        MAX_OUTPUT_WIDTH / width,
+        MAX_OUTPUT_HEIGHT / height,
+        math.sqrt(MAX_OUTPUT_AREA / (width * height)),
+    )
+    return max(1, math.floor(width * scale)), max(1, math.floor(height * scale))
 
+
+def ensure_output_limits(width: int, height: int) -> None:
+    if (
+        width > MAX_OUTPUT_WIDTH
+        or height > MAX_OUTPUT_HEIGHT
+        or width * height > MAX_OUTPUT_AREA
+    ):
+        raise ValueError("Requested image size exceeds configured limits")
+
+
+def positive_integer(value: str, parameter: str) -> int:
+    try:
+        parsed = int(value)
+    except ValueError as exc:
+        raise ValueError(f"{parameter} must be a positive integer") from exc
+    if parsed < 1:
+        raise ValueError(f"{parameter} must be a positive integer")
+    return parsed
+
+
+def resize_image(image: Image.Image, size_spec: str) -> Image.Image:
     width, height = image.size
-    if size_spec.startswith("!"):
-        max_w, max_h = [int(part) for part in size_spec[1:].split(",", 1)]
-        scale = min(max_w / width, max_h / height)
-        new_size = (max(1, round(width * scale)), max(1, round(height * scale)))
+    if size_spec in {"max", "full"}:
+        new_size = constrained_size(width, height)
+    elif size_spec.startswith("!"):
+        parts = size_spec[1:].split(",", 1)
+        if len(parts) != 2:
+            raise ValueError("Unsupported IIIF size syntax")
+        max_w = positive_integer(parts[0], "Size width")
+        max_h = positive_integer(parts[1], "Size height")
+        scale = min(max_w / width, max_h / height, 1.0)
+        new_size = (
+            max(1, round(width * scale)),
+            max(1, round(height * scale)),
+        )
     elif size_spec.endswith(","):
-        new_w = int(size_spec[:-1])
-        new_size = (new_w, max(1, round(height * new_w / width)))
+        new_w = positive_integer(size_spec[:-1], "Size width")
+        scale = min(new_w / width, 1.0)
+        new_size = (max(1, round(width * scale)), max(1, round(height * scale)))
     elif size_spec.startswith(","):
-        new_h = int(size_spec[1:])
-        new_size = (max(1, round(width * new_h / height)), new_h)
+        new_h = positive_integer(size_spec[1:], "Size height")
+        scale = min(new_h / height, 1.0)
+        new_size = (max(1, round(width * scale)), max(1, round(height * scale)))
     elif "," in size_spec:
-        new_w, new_h = [int(part) for part in size_spec.split(",", 1)]
-        new_size = (new_w, new_h)
+        width_text, height_text = size_spec.split(",", 1)
+        new_size = (
+            min(positive_integer(width_text, "Size width"), width),
+            min(positive_integer(height_text, "Size height"), height),
+        )
     else:
         raise ValueError("Unsupported IIIF size syntax")
 
+    ensure_output_limits(*new_size)
+    if new_size == image.size:
+        return image.copy()
     return image.resize(new_size, Image.Resampling.LANCZOS)
 
 
@@ -655,22 +759,46 @@ def crop_region(image: Image.Image, region_spec: str) -> Image.Image:
         return image.copy()
 
     width, height = image.size
+    if region_spec == "square":
+        side = min(width, height)
+        left = (width - side) // 2
+        top = (height - side) // 2
+        return image.crop((left, top, left + side, top + side))
+
     if region_spec.startswith("pct:"):
-        x_pct, y_pct, w_pct, h_pct = [float(part) for part in region_spec[4:].split(",", 3)]
+        parts = region_spec[4:].split(",")
+        if len(parts) != 4:
+            raise ValueError("Percentage region must contain x,y,w,h")
+        try:
+            x_pct, y_pct, w_pct, h_pct = [float(part) for part in parts]
+        except ValueError as exc:
+            raise ValueError("Percentage region values must be numbers") from exc
+        if not all(math.isfinite(value) for value in (x_pct, y_pct, w_pct, h_pct)):
+            raise ValueError("Percentage region values must be finite")
+        if x_pct < 0 or y_pct < 0 or x_pct >= 100 or y_pct >= 100:
+            raise ValueError("Percentage region origin is outside the image")
+        if w_pct <= 0 or h_pct <= 0:
+            raise ValueError("Region width and height must be positive")
         left = round(width * x_pct / 100)
         top = round(height * y_pct / 100)
         crop_width = round(width * w_pct / 100)
         crop_height = round(height * h_pct / 100)
     else:
-        left, top, crop_width, crop_height = [round(float(part)) for part in region_spec.split(",", 3)]
+        parts = region_spec.split(",")
+        if len(parts) != 4:
+            raise ValueError("Pixel region must contain x,y,w,h")
+        try:
+            left, top, crop_width, crop_height = [int(part) for part in parts]
+        except ValueError as exc:
+            raise ValueError("Pixel region values must be integers") from exc
+        if left < 0 or top < 0:
+            raise ValueError("Region origin must be non-negative")
 
     if crop_width <= 0 or crop_height <= 0:
         raise ValueError("Region width and height must be positive")
 
     right = min(width, left + crop_width)
     bottom = min(height, top + crop_height)
-    left = max(0, left)
-    top = max(0, top)
     if left >= right or top >= bottom:
         raise ValueError("Region is outside the image")
     return image.crop((left, top, right, bottom))
@@ -684,19 +812,26 @@ def render_image(item: ImageItem, region: str, size: str, rotation: str, quality
     if rotation not in {"0", "0.0"}:
         raise ValueError("Only 0 degree rotation is supported")
 
-    out_format = "JPEG" if fmt.lower() in {"jpg", "jpeg"} else "PNG"
-    media_type = "image/jpeg" if out_format == "JPEG" else "image/png"
+    formats = {
+        "jpg": ("JPEG", "image/jpeg"),
+        "png": ("PNG", "image/png"),
+    }
+    if fmt.lower() not in formats:
+        raise ValueError("Unsupported IIIF format")
+    out_format, media_type = formats[fmt.lower()]
 
-    with Image.open(item.path) as im:
-        im = im.convert("RGB") if out_format == "JPEG" else im.convert("RGBA")
-        im = crop_region(im, region)
+    with Image.open(item.path) as source:
+        image = crop_region(source, region)
+        image = resize_image(image, size)
         if quality in {"gray", "grey"}:
-            im = im.convert("L")
-        elif quality not in {"default", "color"}:
+            image = image.convert("L")
+        elif quality in {"default", "color"}:
+            image = image.convert("RGB" if out_format == "JPEG" else "RGBA")
+        else:
             raise ValueError("Unsupported IIIF quality")
-        resized = resize_image(im, size)
         buffer = BytesIO()
-        resized.save(buffer, out_format, quality=90)
+        save_options = {"quality": 90} if out_format == "JPEG" else {}
+        image.save(buffer, out_format, **save_options)
         return buffer.getvalue(), media_type
 
 
@@ -775,21 +910,54 @@ def manifest_json(handler: BaseHTTPRequestHandler, group: str) -> dict[str, Any]
 
 
 class Handler(BaseHTTPRequestHandler):
-    def send_body(self, status: int, body: bytes, content_type: str, headers: dict[str, str] | None = None) -> None:
+    def send_body(
+        self,
+        status: int,
+        body: bytes,
+        content_type: str,
+        headers: dict[str, str] | None = None,
+        allow_cors: bool = True,
+    ) -> None:
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Access-Control-Allow-Origin", "*")
+        if allow_cors:
+            self.send_header("Access-Control-Allow-Origin", "*")
         for name, value in (headers or {}).items():
             self.send_header(name, value)
         self.end_headers()
         self.wfile.write(body)
 
-    def send_json(self, payload: Any, status: int = 200) -> None:
-        self.send_body(status, json_bytes(payload), "application/json; charset=utf-8")
+    def send_json(
+        self,
+        payload: Any,
+        status: int = 200,
+        headers: dict[str, str] | None = None,
+        allow_cors: bool = True,
+    ) -> None:
+        self.send_body(
+            status,
+            json_bytes(payload),
+            "application/json; charset=utf-8",
+            headers,
+            allow_cors,
+        )
 
-    def send_error_json(self, status: int, message: str) -> None:
-        self.send_json({"error": message}, status)
+    def send_error_json(
+        self,
+        status: int,
+        message: str,
+        headers: dict[str, str] | None = None,
+        allow_cors: bool = True,
+    ) -> None:
+        self.send_json({"error": message}, status, headers, allow_cors)
+
+    def send_redirect(self, location: str, status: int = 303) -> None:
+        self.send_response(status)
+        self.send_header("Location", location)
+        self.send_header("Content-Length", "0")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
 
     def read_json_body(self) -> dict[str, Any]:
         content_length = self.headers.get("Content-Length")
@@ -937,20 +1105,36 @@ class Handler(BaseHTTPRequestHandler):
         if not path.startswith(alignment_prefix) or not path.endswith("/reviews"):
             return self.send_error_json(404, "Not found")
 
+        request_error = review_request_error(self)
+        if request_error:
+            status, message, headers = request_error
+            return self.send_error_json(
+                status,
+                message,
+                headers=headers,
+                allow_cors=False,
+            )
+
         alignment_id = unquote(
             path.removeprefix(alignment_prefix).removesuffix("/reviews")
         )
         try:
             payload = self.read_json_body()
             review = dcriis_create_review(self, alignment_id, payload)
-            self.send_json(review, 201)
+            self.send_json(review, 201, allow_cors=False)
+            self.log_message(
+                "Review recorded: alignment=%s status=%s event=%s",
+                alignment_id,
+                review["status"],
+                review["id"],
+            )
         except KeyError:
-            self.send_error_json(404, "Unknown alignment")
+            self.send_error_json(404, "Unknown alignment", allow_cors=False)
         except ReviewStoreError as exc:
             self.log_error("Review store failure: %s", exc.__cause__ or exc)
-            self.send_error_json(500, "Review store is unavailable")
+            self.send_error_json(500, "Review store is unavailable", allow_cors=False)
         except ValueError as exc:
-            self.send_error_json(400, str(exc))
+            self.send_error_json(400, str(exc), allow_cors=False)
         except dcriis_source_npm.SourceSnapshotError as exc:
             self.log_error("Source snapshot failure: %s", exc)
             self.send_json(
@@ -960,6 +1144,7 @@ class Handler(BaseHTTPRequestHandler):
                     "source": exc.dataset_id,
                 },
                 500,
+                allow_cors=False,
             )
 
     def handle_home(self) -> None:
@@ -967,7 +1152,8 @@ class Handler(BaseHTTPRequestHandler):
         cards = []
         for group, items in sorted(groups.items()):
             first = items[0]
-            thumb = f"/iiif/3/{first.image_id}/full/400,/0/default.jpg"
+            identifier = encode_iiif_identifier(first.image_id)
+            thumb = f"/iiif/3/{identifier}/full/400,/0/default.jpg"
             cards.append(
                 f"""<a class="card" href="/view/{quote(group, safe='')}">
   <img class="thumb" src="{thumb}" alt="">
@@ -989,9 +1175,10 @@ class Handler(BaseHTTPRequestHandler):
         manifest_url = f"/iiif/3/manifests/{quote(group, safe='')}.json"
         cards = []
         for item in items:
-            thumb = f"/iiif/3/{item.image_id}/full/400,/0/default.jpg"
-            info = f"/iiif/3/{item.image_id}/info.json"
-            full = f"/iiif/3/{item.image_id}/full/max/0/default.jpg"
+            identifier = encode_iiif_identifier(item.image_id)
+            thumb = f"/iiif/3/{identifier}/full/400,/0/default.jpg"
+            info = f"/iiif/3/{identifier}/info.json"
+            full = f"/iiif/3/{identifier}/full/max/0/default.jpg"
             width, height = dimensions(item)
             cards.append(
                 f"""<a class="card" href="{full}">
@@ -1051,16 +1238,26 @@ class Handler(BaseHTTPRequestHandler):
         )
 
     def handle_image_api(self, rest: str) -> None:
+        service_id = unquote(rest.rstrip("/"))
+        if service_id in INVENTORY:
+            return self.send_redirect(f"{iiif_base(self, service_id)}/info.json")
+
         if rest.endswith("/info.json"):
-            image_id = rest.removesuffix("/info.json")
-            return self.send_json(info_json(self, INVENTORY[image_id]))
+            image_id = unquote(rest.removesuffix("/info.json"))
+            return self.send_body(
+                200,
+                json_bytes(info_json(self, INVENTORY[image_id])),
+                IIIF_INFO_MEDIA_TYPE,
+            )
 
         parts = rest.split("/")
         if len(parts) < 5:
             raise ValueError("Expected /iiif/3/{identifier}/{region}/{size}/{rotation}/{quality}.{format}")
-        image_id = "/".join(parts[:-4])
+        image_id = unquote("/".join(parts[:-4]))
         region, size, rotation, quality_format = parts[-4:]
-        body, media_type = render_image(INVENTORY[image_id], region, size, rotation, quality_format)
+        body, media_type = render_image(
+            INVENTORY[image_id], region, size, rotation, quality_format
+        )
         self.send_body(200, body, media_type)
 
     def log_message(self, fmt: str, *args: object) -> None:

@@ -7,6 +7,7 @@ from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+from urllib.parse import quote
 
 from PIL import Image
 from rdflib import Literal, URIRef
@@ -54,10 +55,12 @@ class DummyResponse:
 
 
 class DummyRequest(DummyResponse):
-    def __init__(self, path, body=b"", content_length=True):
+    def __init__(self, path, body=b"", content_length=True, headers=None):
         super().__init__()
         self.path = path
         self.headers = {"Host": "127.0.0.1:8182"}
+        self.headers.update(headers or {})
+        self.client_address = ("127.0.0.1", 54321)
         if content_length is True:
             self.headers["Content-Length"] = str(len(body))
         elif content_length is not None:
@@ -67,12 +70,132 @@ class DummyRequest(DummyResponse):
     send_body = server.Handler.send_body
     send_json = server.Handler.send_json
     send_error_json = server.Handler.send_error_json
+    send_redirect = server.Handler.send_redirect
+    handle_image_api = server.Handler.handle_image_api
 
     def read_json_body(self):
         return server.Handler.read_json_body(self)
 
     def log_error(self, fmt, *args):
         self.events.append(("log_error", fmt % args))
+
+    def log_message(self, fmt, *args):
+        self.events.append(("log_message", fmt % args))
+
+
+class IiifLevelOneTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = TemporaryDirectory()
+        path = Path(self.directory.name) / "name.png"
+        Image.new("RGB", (12, 8), "white").save(path)
+        self.item = server.ImageItem(
+            image_id="folder/name.png",
+            rel_path="folder/name.png",
+            path=path,
+            group="folder",
+            label="name",
+        )
+
+    def tearDown(self):
+        server.DIMENSIONS.pop(self.item.image_id, None)
+        self.directory.cleanup()
+
+    def test_square_region_returns_centered_square(self):
+        body, _ = server.render_image(
+            self.item, "square", "max", "0", "default.jpg"
+        )
+
+        with Image.open(BytesIO(body)) as image:
+            self.assertEqual(image.size, (8, 8))
+
+    def test_unknown_output_format_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "Unsupported IIIF format"):
+            server.render_image(
+                self.item, "full", "max", "0", "default.bmp"
+            )
+
+    def test_explicit_output_over_limit_is_rejected(self):
+        with (
+            patch.object(server, "MAX_OUTPUT_WIDTH", 6),
+            patch.object(server, "MAX_OUTPUT_HEIGHT", 6),
+            patch.object(server, "MAX_OUTPUT_AREA", 36),
+        ):
+            with self.assertRaisesRegex(ValueError, "exceeds configured limits"):
+                server.render_image(
+                    self.item, "full", "7,", "0", "default.jpg"
+                )
+
+    def test_max_output_is_constrained_to_advertised_limits(self):
+        with (
+            patch.object(server, "MAX_OUTPUT_WIDTH", 6),
+            patch.object(server, "MAX_OUTPUT_HEIGHT", 6),
+            patch.object(server, "MAX_OUTPUT_AREA", 36),
+        ):
+            body, _ = server.render_image(
+                self.item, "full", "max", "0", "default.jpg"
+            )
+
+        with Image.open(BytesIO(body)) as image:
+            self.assertEqual(image.size, (6, 4))
+
+    def test_unknown_output_format_returns_http_400(self):
+        encoded = quote(self.item.image_id, safe=":")
+        request = DummyRequest(
+            f"/iiif/3/{encoded}/full/max/0/default.bmp"
+        )
+        with patch.dict(server.INVENTORY, {self.item.image_id: self.item}, clear=True):
+            server.Handler.do_GET(request)
+
+        self.assertIn(("status", 400), request.events)
+
+    def test_info_json_advertises_level_one_and_encoded_identifier(self):
+        with (
+            patch.object(server, "MAX_OUTPUT_WIDTH", 4096),
+            patch.object(server, "MAX_OUTPUT_HEIGHT", 4096),
+            patch.object(server, "MAX_OUTPUT_AREA", 16_777_216),
+        ):
+            payload = server.info_json(DummyHandler(), self.item)
+
+        self.assertEqual(payload["profile"], "level1")
+        self.assertEqual(payload["maxWidth"], 4096)
+        self.assertEqual(payload["maxHeight"], 4096)
+        self.assertEqual(payload["maxArea"], 16_777_216)
+        self.assertTrue(payload["id"].endswith("/folder%2Fname.png"))
+
+    def test_image_base_uri_redirects_to_info_json(self):
+        request = DummyRequest("/iiif/3/folder%2Fname.png")
+        request.send_redirect = server.Handler.send_redirect.__get__(request)
+        with patch.dict(server.INVENTORY, {self.item.image_id: self.item}, clear=True):
+            server.Handler.handle_image_api(request, "folder%2Fname.png")
+
+        self.assertIn(("status", 303), request.events)
+        self.assertIn(
+            (
+                "header",
+                "Location",
+                "http://127.0.0.1:8182/iiif/3/folder%2Fname.png/info.json",
+            ),
+            request.events,
+        )
+
+    def test_info_json_uses_jsonld_media_type(self):
+        request = DummyRequest("/iiif/3/folder%2Fname.png/info.json")
+        with patch.dict(server.INVENTORY, {self.item.image_id: self.item}, clear=True):
+            server.Handler.handle_image_api(
+                request, "folder%2Fname.png/info.json"
+            )
+
+        content_types = [
+            event[2]
+            for event in request.events
+            if event[:2] == ("header", "Content-Type")
+        ]
+        self.assertEqual(
+            content_types,
+            [
+                'application/ld+json; profile="http://iiif.io/api/image/3/context.json"'
+            ],
+        )
 
 
 class DcriisPackagingTests(unittest.TestCase):
@@ -93,6 +216,10 @@ class DcriisPackagingTests(unittest.TestCase):
             self.assertIn(asset, dockerfile)
         self.assertIn("./data:/app/data", compose)
         self.assertIn("E:/China_Culture_DB/01_Patterns/Cloud:/data/cloud:ro", compose)
+        self.assertIn("DCRIIS_REVIEW_TOKEN", compose)
+        self.assertIn("DCRIIS_REVIEW_ALLOWED_ORIGINS", compose)
+        self.assertIn("DCRIIS_REVIEW_RATE_LIMIT", compose)
+        self.assertIn("CLOUD_IIIF_MAX_AREA", compose)
 
 
 class HandlerResponseTests(unittest.TestCase):
@@ -197,7 +324,10 @@ class DcriisCoreTests(unittest.TestCase):
         self.assertEqual(payload["type"], "DCRIISConformanceStatement")
         self.assertEqual(payload["profileVersion"], "0.2-draft")
         self.assertIn("DCRIIS Core Profile", payload["implements"])
+        self.assertIn("IIIF Image API 3.0 Level 1", payload["implements"])
         self.assertIn("IIIF image service", payload["requiredCapabilities"])
+        self.assertIn("IIIF Image API 3.0 Level 1", payload["requiredCapabilities"])
+        self.assertIn("review write bearer-token gate", payload["requiredCapabilities"])
         self.assertIn("JSON-LD export", payload["requiredCapabilities"])
         self.assertIn("actionable HTTP resource identifiers", payload["requiredCapabilities"])
         self.assertIn("content negotiation", payload["requiredCapabilities"])
@@ -746,14 +876,35 @@ class DcriisReviewIntegrationTests(unittest.TestCase):
     def setUp(self):
         self.directory = TemporaryDirectory()
         self.original_review_data_path = getattr(server, "REVIEW_DATA_PATH", None)
+        self.original_review_token = getattr(server, "REVIEW_TOKEN", None)
+        self.original_review_origins = getattr(server, "REVIEW_ALLOWED_ORIGINS", None)
+        self.original_review_rate_limit = getattr(server, "REVIEW_RATE_LIMIT", None)
         server.REVIEW_DATA_PATH = Path(self.directory.name) / "reviews.json"
+        server.REVIEW_TOKEN = "test-token"
+        server.REVIEW_ALLOWED_ORIGINS = frozenset({"http://127.0.0.1:8182"})
+        server.REVIEW_RATE_LIMIT = 100
+        server.REVIEW_REQUESTS.clear()
 
     def tearDown(self):
         if self.original_review_data_path is None:
             del server.REVIEW_DATA_PATH
         else:
             server.REVIEW_DATA_PATH = self.original_review_data_path
+        server.REVIEW_TOKEN = self.original_review_token
+        server.REVIEW_ALLOWED_ORIGINS = self.original_review_origins
+        server.REVIEW_RATE_LIMIT = self.original_review_rate_limit
+        server.REVIEW_REQUESTS.clear()
         self.directory.cleanup()
+
+    @staticmethod
+    def review_headers(**overrides):
+        headers = {
+            "Authorization": "Bearer test-token",
+            "Content-Type": "application/json",
+            "Origin": "http://127.0.0.1:8182",
+        }
+        headers.update(overrides)
+        return headers
 
     def test_reviews_collection_is_initially_empty(self):
         payload = server.dcriis_reviews_json(DummyHandler())
@@ -770,6 +921,8 @@ class DcriisReviewIntegrationTests(unittest.TestCase):
         self.assertIn('data-lang-target="zh"', html)
         self.assertIn('href="/dcriis/graph"', html)
         self.assertIn('name="reviewer"', html)
+        self.assertIn('id="review-token"', html)
+        self.assertIn("'Authorization': 'Bearer ' + reviewToken", html)
         self.assertIn('data-action="approved"', html)
         self.assertIn('data-action="rejected"', html)
         self.assertIn("/dcriis/api/alignments/", html)
@@ -886,6 +1039,7 @@ class DcriisReviewIntegrationTests(unittest.TestCase):
         request = DummyRequest(
             "/dcriis/api/alignments/alignment-1/reviews",
             json.dumps({"status": "approved", "reviewer": "Ada"}).encode("utf-8"),
+            headers=self.review_headers(),
         )
 
         self.assertEqual(
@@ -928,20 +1082,26 @@ class DcriisReviewIntegrationTests(unittest.TestCase):
             json.dumps(
                 {"status": "approved", "reviewer": "Ada", "note": "Verified"}
             ).encode("utf-8"),
+            headers=self.review_headers(),
         )
 
         server.Handler.do_POST(request)
 
         self.assertIn(("status", 201), request.events)
+        self.assertFalse(
+            any(event[:2] == ("header", "Access-Control-Allow-Origin") for event in request.events)
+        )
         payload = json.loads(request.wfile.getvalue().decode("utf-8"))
         self.assertEqual(payload["alignmentId"], alignment_id)
         self.assertEqual(dcriis_reviews.load_reviews(server.REVIEW_DATA_PATH), [payload])
+        self.assertTrue(any(event[0] == "log_message" for event in request.events))
 
     def test_post_review_validation_error_returns_400(self):
         alignment_id = "cloud-pattern-naming-index--Tang_Cloud_001"
         request = DummyRequest(
             f"/dcriis/api/alignments/{alignment_id}/reviews",
             json.dumps({"status": "proposed", "reviewer": "Ada"}).encode("utf-8"),
+            headers=self.review_headers(),
         )
 
         server.Handler.do_POST(request)
@@ -953,6 +1113,7 @@ class DcriisReviewIntegrationTests(unittest.TestCase):
         request = DummyRequest(
             "/dcriis/api/alignments/unknown-alignment/reviews",
             json.dumps({"status": "approved", "reviewer": "Ada"}).encode("utf-8"),
+            headers=self.review_headers(),
         )
 
         server.Handler.do_POST(request)
@@ -1010,6 +1171,7 @@ class DcriisReviewIntegrationTests(unittest.TestCase):
         request = DummyRequest(
             f"/dcriis/api/alignments/{alignment_id}/reviews",
             json.dumps({"status": "approved", "reviewer": "Ada"}).encode("utf-8"),
+            headers=self.review_headers(),
         )
 
         server.Handler.do_POST(request)
@@ -1026,6 +1188,7 @@ class DcriisReviewIntegrationTests(unittest.TestCase):
         request = DummyRequest(
             f"/dcriis/api/alignments/{alignment_id}/reviews",
             json.dumps({"status": "approved", "reviewer": "Ada"}).encode("utf-8"),
+            headers=self.review_headers(),
         )
         original = dcriis_reviews.append_review
 
@@ -1048,6 +1211,87 @@ class DcriisReviewIntegrationTests(unittest.TestCase):
         )
         self.assertIs(dcriis_reviews.append_review, original)
 
+    def test_post_review_requires_configured_token(self):
+        alignment_id = "cloud-pattern-naming-index--Tang_Cloud_001"
+        body = json.dumps({"status": "approved", "reviewer": "Ada"}).encode("utf-8")
+        request = DummyRequest(
+            f"/dcriis/api/alignments/{alignment_id}/reviews",
+            body,
+            headers={
+                "Content-Type": "application/json",
+                "Origin": "http://127.0.0.1:8182",
+            },
+        )
+
+        server.Handler.do_POST(request)
+
+        self.assertIn(("status", 401), request.events)
+        self.assertFalse(server.REVIEW_DATA_PATH.exists())
+        self.assertFalse(
+            any(event[:2] == ("header", "Access-Control-Allow-Origin") for event in request.events)
+        )
+
+    def test_post_review_is_disabled_when_server_token_is_unset(self):
+        alignment_id = "cloud-pattern-naming-index--Tang_Cloud_001"
+        request = DummyRequest(
+            f"/dcriis/api/alignments/{alignment_id}/reviews",
+            json.dumps({"status": "approved", "reviewer": "Ada"}).encode("utf-8"),
+            headers=self.review_headers(),
+        )
+
+        with patch.object(server, "REVIEW_TOKEN", ""):
+            server.Handler.do_POST(request)
+
+        self.assertIn(("status", 503), request.events)
+        self.assertFalse(server.REVIEW_DATA_PATH.exists())
+
+    def test_post_review_requires_json_content_type(self):
+        alignment_id = "cloud-pattern-naming-index--Tang_Cloud_001"
+        request = DummyRequest(
+            f"/dcriis/api/alignments/{alignment_id}/reviews",
+            json.dumps({"status": "approved", "reviewer": "Ada"}).encode("utf-8"),
+            headers=self.review_headers(**{"Content-Type": "text/plain"}),
+        )
+
+        server.Handler.do_POST(request)
+
+        self.assertIn(("status", 415), request.events)
+        self.assertFalse(server.REVIEW_DATA_PATH.exists())
+
+    def test_post_review_rejects_untrusted_origin(self):
+        alignment_id = "cloud-pattern-naming-index--Tang_Cloud_001"
+        request = DummyRequest(
+            f"/dcriis/api/alignments/{alignment_id}/reviews",
+            json.dumps({"status": "approved", "reviewer": "Ada"}).encode("utf-8"),
+            headers=self.review_headers(Origin="https://attacker.example"),
+        )
+
+        server.Handler.do_POST(request)
+
+        self.assertIn(("status", 403), request.events)
+        self.assertFalse(server.REVIEW_DATA_PATH.exists())
+
+    def test_post_review_rate_limit_returns_429(self):
+        alignment_id = "cloud-pattern-naming-index--Tang_Cloud_001"
+        body = json.dumps({"status": "approved", "reviewer": "Ada"}).encode("utf-8")
+        server.REVIEW_RATE_LIMIT = 1
+        first = DummyRequest(
+            f"/dcriis/api/alignments/{alignment_id}/reviews",
+            body,
+            headers=self.review_headers(),
+        )
+        second = DummyRequest(
+            f"/dcriis/api/alignments/{alignment_id}/reviews",
+            body,
+            headers=self.review_headers(),
+        )
+
+        server.Handler.do_POST(first)
+        server.Handler.do_POST(second)
+
+        self.assertIn(("status", 201), first.events)
+        self.assertIn(("status", 429), second.events)
+        self.assertTrue(any(event[:2] == ("header", "Retry-After") for event in second.events))
 
 class DcriisGraphTests(unittest.TestCase):
     def build_graph(self):
