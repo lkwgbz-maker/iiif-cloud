@@ -149,6 +149,8 @@ cd E:\iiif-cloud
 
 Refresh publishes a new immutable snapshot only after all 10 records, manifests, thumbnails, and checksums validate. The runtime container never runs refresh automatically.
 
+Snapshot checksums cover exact bytes. Keep the data/sources/npm/snapshots/** -text rule in .gitattributes so Git never rewrites payload line endings during checkout.
+
 ## Source and alignment APIs
 ### 环境要求
 
