@@ -1,0 +1,53 @@
+{
+  "@context": {
+    "dcriis": "https://example.org/dcriis/core#",
+    "dcterms": "http://purl.org/dc/terms/",
+    "oa": "http://www.w3.org/ns/oa#",
+    "schema": "https://schema.org/",
+    "crm": "http://www.cidoc-crm.org/cidoc-crm/",
+    "prov": "http://www.w3.org/ns/prov#",
+    "id": "@id",
+    "type": "@type",
+    "identifier": "dcterms:identifier",
+    "label": "schema:name",
+    "preferredLabel": "dcriis:preferredLabel",
+    "preferredLabelZh": "dcriis:preferredLabelZh",
+    "resourceType": "dcriis:resourceType",
+    "temporalCoverage": "dcterms:temporal",
+    "subject": "dcterms:subject",
+    "culturalContext": "dcriis:culturalContext",
+    "visualElements": "dcriis:visualElement",
+    "semanticTags": "dcriis:semanticTag",
+    "sourceDataset": "dcterms:source",
+    "rights": "dcterms:rights",
+    "provenance": "dcterms:provenance",
+    "creator": "dcterms:creator",
+    "location": "dcterms:spatial",
+    "material": "dcriis:material",
+    "language": "dcterms:language",
+    "serviceLink": "dcriis:serviceLink",
+    "accessPolicy": "dcriis:accessPolicy",
+    "culturalSensitivity": "dcriis:culturalSensitivity",
+    "annotation": "oa:hasTarget",
+    "crmClassCandidate": "dcriis:crmClassCandidate",
+    "SourceRecord": "dcriis:SourceRecord",
+    "IIIFSourceRecord": "dcriis:IIIFSourceRecord",
+    "AlignmentAssertion": "dcriis:AlignmentAssertion",
+    "AlignmentReview": "dcriis:AlignmentReview",
+    "relatedMotif": {
+      "@id": "dcriis:relatedMotif",
+      "@type": "@id"
+    },
+    "evidenceFingerprint": "dcriis:evidenceFingerprint",
+    "iiifManifest": {
+      "@id": "dcriis:iiifManifest",
+      "@type": "@id"
+    },
+    "iiifImageService": {
+      "@id": "dcriis:iiifImageService",
+      "@type": "@id"
+    },
+    "snapshotChecksum": "dcriis:snapshotChecksum",
+    "scopeNote": "dcriis:scopeNote"
+  }
+}

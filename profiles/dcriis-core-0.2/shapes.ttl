@@ -1,0 +1,143 @@
+@prefix dcriis: <https://example.org/dcriis/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+dcriis:DigitalCulturalResourceShape
+    a sh:NodeShape ;
+    sh:targetClass dcriis:DigitalCulturalResource ;
+    sh:nodeKind sh:IRI ;
+    sh:property [
+        sh:path dcterms:identifier ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:nodeKind sh:Literal
+    ] ;
+    sh:property [
+        sh:path dcriis:preferredLabel ;
+        sh:minCount 1 ;
+        sh:uniqueLang true
+    ] ;
+    sh:property [
+        sh:path dcterms:rights ;
+        sh:minCount 1
+    ] ;
+    sh:property [
+        sh:path dcterms:provenance ;
+        sh:minCount 1
+    ] ;
+    sh:property [
+        sh:path dcterms:creator ;
+        sh:minCount 1 ;
+        sh:severity sh:Warning
+    ] ;
+    sh:property [
+        sh:path dcterms:spatial ;
+        sh:minCount 1 ;
+        sh:severity sh:Warning
+    ] .
+
+dcriis:IIIFSourceRecordShape
+    a sh:NodeShape ;
+    sh:targetClass dcriis:IIIFSourceRecord ;
+    sh:nodeKind sh:IRI ;
+    sh:property [
+        sh:path dcterms:identifier ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:nodeKind sh:Literal
+    ] ;
+    sh:property [
+        sh:path dcterms:rights ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:nodeKind sh:IRI
+    ] ;
+    sh:property [
+        sh:path prov:wasDerivedFrom ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:nodeKind sh:IRI
+    ] ;
+    sh:property [
+        sh:path dcriis:iiifManifest ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:nodeKind sh:IRI
+    ] ;
+    sh:property [
+        sh:path dcriis:iiifImageService ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:nodeKind sh:IRI
+    ] ;
+    sh:property [
+        sh:path dcriis:snapshotChecksum ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:pattern "^[0-9a-f]{64}$"
+    ] .
+
+dcriis:AlignmentAssertionShape
+    a sh:NodeShape ;
+    sh:targetClass dcriis:AlignmentAssertion ;
+    sh:nodeKind sh:IRI ;
+    sh:property [
+        sh:path dcriis:subject ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:nodeKind sh:IRI
+    ] ;
+    sh:property [
+        sh:path dcriis:predicate ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:nodeKind sh:IRI
+    ] ;
+    sh:property [
+        sh:path dcriis:object ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:nodeKind sh:IRI
+    ] ;
+    sh:property [
+        sh:path dcriis:confidence ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:decimal ;
+        sh:minInclusive 0 ;
+        sh:maxInclusive 1
+    ] ;
+    sh:property [
+        sh:path dcriis:alignmentMethod ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:nodeKind sh:Literal
+    ] ;
+    sh:property [
+        sh:path dcriis:evidenceFingerprint ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:pattern "^[0-9a-f]{64}$"
+    ] .
+
+dcriis:AlignmentReviewShape
+    a sh:NodeShape ;
+    sh:targetClass dcriis:AlignmentReview ;
+    sh:nodeKind sh:IRI ;
+    sh:property [
+        sh:path dcriis:evidenceFingerprint ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:pattern "^[0-9a-f]{64}$"
+    ] ;
+    sh:property [
+        sh:path dcriis:reviewStatus ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:in ("approved" "rejected")
+    ] .

@@ -1,0 +1,1113 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>剔犀雲紋盒 - 故宮</title>
+
+    <!-- Favicon -->
+    <link rel="shortcut icon" href="/Content/images/favicon.ico" />
+
+    <script src="/bundles/jquery?v=N2YlHnRI7it2_JoqUZTYWxPtx-s61zIGkk78Q0eabPM1"></script>
+
+    <script src="/bundles/bootstrap?v=BkxlANSUkQErsU2cUtLEhgg-C0aVQKY33-6RPdrb4ok1"></script>
+
+    <link href="/style/css?v=qaYWSOyZOo4ObpX0rvH1xoiMz_IBW1tuoYiAXkowZqo1" rel="stylesheet"/>
+
+
+    <!-- 典藏檢索-依時代 -->
+    <script src="/bundles/rangeSliderjs?v=D6ZxGrN2o_n6WR58Jkaw_swKYjwIGSXwG1oAd6tOvzY1"></script>
+
+    <link href="/style/rangeSlidercss?v=YA0AtDSD5Cx6vSf8Jxa6tgmfdtgD1uVXp9i_Wp4abbw1" rel="stylesheet"/>
+
+    <!-- Style -->
+    <script type="text/javascript" src="/Scripts/basic/master.js?v=2025012415"></script>
+    <link rel="stylesheet" href="/Content/css/master.css?v=2025012415" />
+    <!-- 新的大圖元件 -->
+    <!--GA4-->
+    
+
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-JY17M0QTGP"></script>
+<script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+    gtag('js', new Date());
+    gtag('config', 'G-9GKT9XGFDZ');
+</script>
+
+    <meta name='description' content='國立故宮博物院-故宮典藏資料檢索系統'>
+    <meta property='og:title' content='故宮典藏資料檢索系統'>
+    <meta property='og:description' content='國立故宮博物院'>
+    <meta property='og:image' content='https://digitalarchive.npm.gov.tw/Content/images/PubWeb_share.jpg'> 
+
+</head>
+<body>
+    <div class="loading" style="display: none">
+        <div class="loader-inner ball-pulse-sync">
+            <span class="mr-10">Loading</span>
+            <div></div>
+            <div></div>
+            <div></div>
+        </div>
+    </div>
+    <!-- ↓ 主體 ↓ -->
+    <div id="wrapper">
+        <!-- 無障礙導覽按鈕 -->
+        <div class="fastFocus">
+            <a href="#C" class="fastFocus" tabindex="1" title="跳到主要內容區塊">跳到主要內容區塊</a>
+            <script>
+                var $a = $(".fastFocus a");
+                $a.on("click", function (evt) {
+                    var $href = $($(this).attr("href")),
+                        $target = $href.find("a").eq(0).get(0);
+                    setfilterout(function () {
+                        try {
+                            $target.focus();
+                        } catch (e) { }
+                    }, 0);
+                });
+            </script>
+        </div>
+        <!-- ↓ 選單區 ↓ -->
+        <header id="header">
+            <!-- LOGO -->
+            <h1 id="logo">
+                <a href="/" title="數位典藏檢索：回首頁">
+                    <img src="/Content/images/LOGO1.png" alt="回首頁" />
+                </a>
+            </h1>
+            <!-- 行動裝置選單按鈕 -->
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="material-icons-outlined"> </span>
+            </button>
+            <!-- 主選單 -->
+            <nav class="navbar-collapse collapse" id="navbarCollapse">
+                <a href="#U" id="U" name="U" accesskey="U" class="accesskey" title="上方選單區塊，此區塊呈現功能選單連結">:::</a>
+                <ul class="nav">
+                    <li class="nav-item">
+                        <a href="/" class="nav-link" title="回到[首頁]">
+                            <span>首頁</span>
+                        </a>
+                    </li>
+                    
+                    <li class="nav-item">
+                        <a href="/Collection/Featured" class="nav-link" title="查看[典藏新選]">
+                            <span>典藏新選</span>
+                        </a>
+                    </li>   
+        
+                    <li class="nav-item">
+                        <a href="/Collection" class="nav-link" title="查看[典藏檢索]">
+                            <span>典藏檢索</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="https://digitalarchive.npm.gov.tw/opendata" class="nav-link" target="_blank" rel="noopener noreferrer" title="查看[開放圖檔]">
+                            <span>開放圖檔</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="https://qingarchives.npm.edu.tw/" target="_blank" rel="noopener noreferrer" class="nav-link" title="查看[清代檔案]">
+                            <span>清代檔案</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="https://rarebooks-maps.npm.edu.tw/" target="_blank" rel="noopener noreferrer" class="nav-link" title="查看[古籍輿圖]">
+                            <span>古籍輿圖</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </header>
+
+        <!-- ↓ 內容區 ↓ -->
+        
+
+
+<head>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <input id="image_id" name="image_id" type="hidden" value="" />
+    <input id="cid" name="cid" type="hidden" value="" />
+    <input id="image_code" name="image_code" type="hidden" value="" />
+    <input id="capchaCodeMP1Hid" name="capchaCodeMP1Hid" type="hidden" value="" />
+    <input id="capchaCodeMP6Hid" name="capchaCodeMP6Hid" type="hidden" value="" />
+
+    <script src="/bundles/unitegalleryjs?v=1i9cWc4kLpskJwbYKv9yXlntSOx7H5rtIKgwAHyN8Nw1"></script>
+
+</head>
+<form id="form1" method="post" action="https://openapiweb.npm.gov.tw/NPM_CRS1.aspx" target="NewWindow">
+    <input id="cu1" name="cu1" type="hidden" value="" />
+</form>
+
+<form id="form2" method="post" action="https://openapiweb.npm.gov.tw/NPM_CRS2.aspx" target="NeoWindow">
+    <input id="cu2" name="cu2" type="hidden" value="" />
+</form>
+<div class="breadcrumb-body">
+    <div class="title"><span>典藏檢索</span></div>
+    <nav aria-label="breadcrumb">
+        <a href="#C" id="C" name="C" accesskey="C" class="accesskey" title="中央內容區塊，此區塊呈現各網頁的資訊內容">:::</a>
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/" title="回首頁">首頁</a></li>
+            <li class="breadcrumb-item"><a href="/Collection" title="典藏檢索">典藏檢索</a></li>
+        </ol>
+    </nav>
+</div>
+<!-- ↓ 內容區 ↓ -->
+<main id="main" class="font-resize">
+    <!-- 藏品簡介+大圖檢視器 -->
+    <div class="details">
+        <div class="details-header">
+            <div class="L">
+                    <div class="details-title">剔犀雲紋盒</div>
+                                    <div class="details-title-eng">Black tixi lacquer box with cloud pattern</div>
+            <div class="details-1">
+                                    <p>南宋至元</p>
+                                    <p>高3.9公分 徑8.4公分</p>
+                                    <p>
+                        平底，蓋頂圓，子母口，盒內髹黑漆。盒面設計三個大型如意雲紋，紋飾跨越盒側，雲紋造型寬而扁，肩連肩，轉折處尖銳，造型俐落大方。漆面以刀切出的凹槽斜深而底圓，黑色漆層的側面露出兩條紅色線，細絲樣的線條隨著紋飾旋繞，清晰而優雅。全器漆色黑亮，具透明感，漆層正面與側面的轉折處打磨圓潤。盒底紋樣與盒蓋相同。紋飾安排疏朗，如意雲紋的造型較外揚，整體氣氛，英挺雄壯。
+                    </p>
+            </div>
+                <!--
+                    <div class="details-2">
+                        <div class="form-heading">展示資訊</div>
+                        <p>風格故事- 琺瑯彩瓷特展</p>
+                        <p>2022/01/13~2024-/05/22 北部院區 第一展覽區 207</p>
+                        <a href="https://theme.npm.edu.tw/exh109/ArtisticStyle-Qianlong/" target="_blank" class="btn btn-project" title="移至主題網站[另開新視窗]">參觀主題網站</a>
+                    </div>
+                -->
+            </div>
+            <div class="R">
+                <!-- 大圖檢視器 -->
+                <div id="gallery">
+                            <img alt="剔犀雲紋盒" onclick="OpenIIIF(188175, 75729925929)" onkeyup="OpenIIIF(188175, 75729925929)" title="" data-image="/Image/GetImage?imageId=188175&randomCode=75729925929" src="/Image/GetImage?imageId=188175&randomCode=75729925929" data-image-id="188175" data-image-code="75729925929" data-image-name="K1C002115N000000002PAA" />
+                            <img alt="剔犀雲紋盒" onclick="OpenIIIF(188176, 49799634153)" onkeyup="OpenIIIF(188176, 49799634153)" title="main" data-image="/Image/GetImage?imageId=188176&randomCode=49799634153" src="/Image/GetImage?imageId=188176&randomCode=49799634153" data-image-id="188176" data-image-code="49799634153" data-image-name="K1C002115N000000002PAB" />
+                            <img alt="剔犀雲紋盒" onclick="OpenIIIF(188177, 29619589852)" onkeyup="OpenIIIF(188177, 29619589852)" title="" data-image="/Image/GetImage?imageId=188177&randomCode=29619589852" src="/Image/GetImage?imageId=188177&randomCode=29619589852" data-image-id="188177" data-image-code="29619589852" data-image-name="K1C002115N000000002PAC" />
+                            <img alt="剔犀雲紋盒" onclick="OpenIIIF(188178, 93656419821)" onkeyup="OpenIIIF(188178, 93656419821)" title="" data-image="/Image/GetImage?imageId=188178&randomCode=93656419821" src="/Image/GetImage?imageId=188178&randomCode=93656419821" data-image-id="188178" data-image-code="93656419821" data-image-name="K1C002115N000000002PAD" />
+                            <img alt="剔犀雲紋盒" onclick="OpenIIIF(188179, 18792874326)" onkeyup="OpenIIIF(188179, 18792874326)" title="" data-image="/Image/GetImage?imageId=188179&randomCode=18792874326" src="/Image/GetImage?imageId=188179&randomCode=18792874326" data-image-id="188179" data-image-code="18792874326" data-image-name="K1C002115N000000002PAE" />
+                            <img alt="剔犀雲紋盒" onclick="OpenIIIF(188180, 62186315253)" onkeyup="OpenIIIF(188180, 62186315253)" title="" data-image="/Image/GetImage?imageId=188180&randomCode=62186315253" src="/Image/GetImage?imageId=188180&randomCode=62186315253" data-image-id="188180" data-image-code="62186315253" data-image-name="K1C002115N000000002PAF" />
+                            <img alt="剔犀雲紋盒" onclick="OpenIIIF(188181, 93983101428)" onkeyup="OpenIIIF(188181, 93983101428)" title="" data-image="/Image/GetImage?imageId=188181&randomCode=93983101428" src="/Image/GetImage?imageId=188181&randomCode=93983101428" data-image-id="188181" data-image-code="93983101428" data-image-name="K1C002115N000000002PAG" />
+                            <img alt="剔犀雲紋盒" onclick="OpenIIIF(188182, 71084669631)" onkeyup="OpenIIIF(188182, 71084669631)" title="" data-image="/Image/GetImage?imageId=188182&randomCode=71084669631" src="/Image/GetImage?imageId=188182&randomCode=71084669631" data-image-id="188182" data-image-code="71084669631" data-image-name="K1C002115N000000002PAH" />
+                            <img alt="剔犀雲紋盒" onclick="OpenIIIF(188183, 15345008016)" onkeyup="OpenIIIF(188183, 15345008016)" title="" data-image="/Image/GetImage?imageId=188183&randomCode=15345008016" src="/Image/GetImage?imageId=188183&randomCode=15345008016" data-image-id="188183" data-image-code="15345008016" data-image-name="K1C002115N000000002PAI" />
+                            <img alt="剔犀雲紋盒" onclick="OpenIIIF(188184, 23999570114)" onkeyup="OpenIIIF(188184, 23999570114)" title="" data-image="/Image/GetImage?imageId=188184&randomCode=23999570114" src="/Image/GetImage?imageId=188184&randomCode=23999570114" data-image-id="188184" data-image-code="23999570114" data-image-name="K1C002115N000000002PAJ" />
+                            <img alt="剔犀雲紋盒" onclick="OpenIIIF(188185, 85455052800)" onkeyup="OpenIIIF(188185, 85455052800)" title="" data-image="/Image/GetImage?imageId=188185&randomCode=85455052800" src="/Image/GetImage?imageId=188185&randomCode=85455052800" data-image-id="188185" data-image-code="85455052800" data-image-name="K1C002115N000000002PAK" />
+                </div>
+                <script type="text/javascript">
+                    const modelList = [{"ImageName":"K1C002115N000000002PAA","Height":816,"Width":1088},{"ImageName":"K1C002115N000000002PAB","Height":816,"Width":1088},{"ImageName":"K1C002115N000000002PAC","Height":816,"Width":1088},{"ImageName":"K1C002115N000000002PAD","Height":816,"Width":1088},{"ImageName":"K1C002115N000000002PAE","Height":816,"Width":1088},{"ImageName":"K1C002115N000000002PAF","Height":816,"Width":1088},{"ImageName":"K1C002115N000000002PAG","Height":816,"Width":1088},{"ImageName":"K1C002115N000000002PAH","Height":816,"Width":1088},{"ImageName":"K1C002115N000000002PAI","Height":816,"Width":1088},{"ImageName":"K1C002115N000000002PAJ","Height":816,"Width":1088},{"ImageName":"K1C002115N000000002PAK","Height":816,"Width":1088}];
+                    $(document).ready(function () {
+                        $gallery = $("#gallery").unitegallery({
+                            gallery_height: 650,
+                            gallery_min_height: 650,
+                            // slider_item_padding_bottom: 45,
+                            gallery_control_keyboard: true,
+                            gallery_mousewheel_role: "none", //控制使用滾輪操作
+                            theme_enable_text_panel: false, //說明文字
+                            theme_enable_play_button: false, //自動輪播按鈕
+                            theme_enable_fullscreen_button: true,
+                            slider_scale_mode: "", //圖片是否撐滿寬
+                            slider_control_swipe: true, //可否左右滑動
+                            //縮放控制項位置
+                            slider_zoom_max_ratio: 1.3, //放大的倍數
+                            // gallery_mousewheel_role: "zoom", //可以滾動縮放
+                            //全螢幕按鈕
+                            slider_enable_fullscreen_button: true,
+                            slider_fullscreen_button_align_vert: "bottom",
+                            slider_fullscreen_button_align_hor: "right",
+                            slider_fullscreen_button_offset_vert: 4,
+                            slider_fullscreen_button_offset_hor: 51,
+                            //縮圖列開合按鈕
+                            strippanel_enable_handle: true,
+                            strippanel_handle_align: "right",
+                            strippanel_handle_offset: 10,
+                            //縮圖列
+                            strip_thumbs_align: "center", //縮圖置中對齊
+                            strippanel_enable_buttons: true, //縮圖列左右按鈕
+                            strippanel_padding_buttons: 10,
+                            strippanel_padding_top: 10, //縮圖條
+                            strippanel_padding_bottom: 10, //縮圖條
+                            strip_space_between_thumbs: 10, //縮圖間距
+                            strip_control_avia: false, //縮圖條隨游標滑動
+                            thumb_width: 50, //縮圖尺寸
+                            thumb_height: 50, //縮圖尺寸
+                            thumb_overlay_opacity: 0.6, //縮圖透明度
+                        });
+
+                        $gallery.on("item_change", function (index, event, data) {
+                            // 獲取當前選中的小圖元素
+                            const currentImage = $('#gallery img').eq(index);
+
+                            // 取得小圖的 data-image-id 和 data-image-code
+                            const imageId = currentImage.data("image-id");
+                            const imageCode = currentImage.data("image-code");
+                            const imageName = currentImage.data("image-name");
+                            // 比對 List<Model>
+                            const match = modelList.some(
+                                model => model.ImageName === imageName
+                            );
+
+                            // 獲取大圖元素
+                            const largeImage = $(".ug-item-wrapper");
+                            
+                            // 根據比對結果變更大圖的 class
+                            if (match) {
+                                largeImage.removeClass("hover-none");
+                                //largeImage.attr("onclick", "OpenIIIF(" + imageId + ',' + imageCode + ")");
+                                //addDynamicDiv(imageId, imageCode);
+                            } else {
+                                largeImage.addClass("hover-none");
+                            }
+
+                            
+                        });
+                        
+                        try {
+                            var def = 'K1C002115N000000002PAB';
+                            setGalleryDefaultPic(def);
+                        } catch (e) {
+                            console.log(e);
+                        }
+                        
+                    });
+
+                    function setGalleryDefaultPic(pic_titlename) {
+                        if (pic_titlename == '') {
+                            //沒有預設代表圖
+                            return;
+                        }
+                        try {
+                            for (index = 0; index < $gallery.getNumItems(); index++) {
+                                if ($gallery.getItem(index).imageName == pic_titlename) {
+                                    $gallery.selectItem(index);
+                                    var defaul = $('#gallery img').eq(index);
+                                    const defaulimageId = defaul.data("image-id");
+                                    const defaulimageCode = defaul.data("image-code");
+                                    const defaulimageName = defaul.data("image-name");
+                                    const defaulmatch = modelList.some(
+                                        model => model.ImageName === defaulimageName 
+                                    );
+
+                                    // 獲取大圖元素
+                                    const defaullargeImage = $(".ug-item-wrapper");
+                                    
+                                    // 根據比對結果變更大圖的 class
+                                    if (defaulmatch) {
+                                        defaullargeImage.removeClass("hover-none");
+                                        //defaullargeImage.attr("onclick", "OpenIIIF(" + defaulimageId + ',' + defaulimageCode + ")");
+                                        //addDynamicDiv(defaulimageId, defaulimageCode);
+                                    } else {
+                                        defaullargeImage.addClass("hover-none");
+                                    }
+                                    break;
+                                }
+                            }
+                        } catch (e) {
+                            console.log(e);
+                        }
+                    }
+
+                    setTimeout(function () {
+                        // 監聽 mousedown 和 mouseup 事件來記錄點擊位置
+                        $(".ug-slide-wrapper").on("mousedown touchstart", function (e) {
+                            //logDebug("mousedown or touchstart detected");
+                            startX = e.pageX || e.originalEvent.touches[0].pageX;
+                            startY = e.pageY || e.originalEvent.touches[0].pageY;
+                        });
+
+                        $(".ug-slide-wrapper").on("mouseup touchend", function (e) {
+                            var hovv = 0;
+                            $(this).find("div").each(function () {
+                                if ($(this).hasClass("hover-none")) {
+                                    hovv = 1;
+                                }
+                            });
+                            if (hovv == 0) {
+
+
+                                //logDebug("mouseup or touchend detected");
+                                endX = e.pageX || e.originalEvent.changedTouches[0].pageX;
+                                endY = e.pageY || e.originalEvent.changedTouches[0].pageY;
+
+                                // 計算移動距離
+                                const deltaX = Math.abs(endX - startX);
+                                const deltaY = Math.abs(endY - startY);
+
+                                // 如果移動距離很小，認為是點擊
+                                if (deltaX < 10 && deltaY < 10) {
+                                    //logDebug("Detected as a click");
+
+                                    // 嘗試獲取當前顯示的圖片
+                                    const currentImage = $(this).find("img").first();
+                                    const currentImageFound = currentImage.length > 0;
+                                    //logDebug(`Current image found: ${currentImageFound}`);
+
+                                    if (currentImageFound) {
+                                        const imgSrc = currentImage.attr("src");
+                                        //logDebug(`Current image src: ${imgSrc}`);
+                                        // 從映射中獲取連結
+                                        const link = OpenIIIF(imgSrc);
+                                        //logDebug(`Link from map: ${link}`);
+
+                                        if (link) {
+                                            //logDebug(`Opening link in new window: ${link}`);
+
+                                            // Safari 上的解決方案：確保 window.open() 在用戶觸發上下文內
+                                            try {
+                                                //window.open(link, '_blank');
+                                                window.open(link, "_blank");
+                                                if (newWindow) {
+                                                    //newWindow.location.href = link; // 設置新視窗的 URL
+                                                    //logDebug("New window successfully opened");
+                                                } else {
+                                                    // 如果新視窗被阻止，直接跳轉到該鏈接
+                                                    //logDebug("新視窗被阻止，直接跳轉到鏈接");
+                                                    //window.location.href = link;
+                                                }
+                                            } catch (err) {
+                                                //logDebug(`Error opening new window: ${err}`);
+                                                // 如果發生錯誤，直接跳轉到該鏈接
+                                                //window.location.href = link;
+                                            }
+                                        } else {
+                                            //logDebug("No link found for this image");
+                                        }
+                                    } else {
+                                        //logDebug("No active image found in the slider");
+                                    }
+                                } else {
+                                    //logDebug("Detected as a swipe, not a click");
+                                }
+                            }
+                        });
+
+                    }, 1000);
+
+                    function addDynamicDiv(imageId, imageCode) {
+                        let existingDiv = document.querySelector('.formobile');
+
+                        if (existingDiv) {
+                            // 替换内容和属性
+                            existingDiv.setAttribute('onclick', `OpenIIIF(${imageId}, ${imageCode})`);
+                            existingDiv.style.position = 'absolute';
+                            existingDiv.style.left = '30%';
+                            existingDiv.style.top = '-380.9px';
+                            existingDiv.style.width = '35%';
+                            existingDiv.style.height = '250px';
+                        } else {
+                            const newDiv = document.createElement('div');
+
+                            newDiv.style.position = 'absolute';
+                            newDiv.style.left = '30%';
+                            newDiv.style.top = '-380.9px';
+                            newDiv.style.width = '35%';
+                            newDiv.style.height = '250px';
+
+                            newDiv.classList.add('formobile');
+
+                            newDiv.setAttribute('onclick', `OpenIIIF(${imageId}, ${imageCode})`);
+
+                            const targetElement = document.querySelector('.ug-strip-panel');
+                            if (targetElement) {
+                                targetElement.appendChild(newDiv);
+                            } else {
+                                console.error('Element with class "asbb" not found.');
+                            }
+                        }
+
+                    }
+
+                </script>
+                <div class="details-tool">
+                    <a href="#" role="button" id="IIIFMenu" class="tool-btn" data-bs-toggle="dropdown" aria-expanded="false" title="下載圖片">
+                        <span class="material-icons-outlined"> file_download </span>
+                    </a>
+                    <div class="dropdown-menu" aria-labelledby="IIIFMenu">
+                        <div class="menu-1">
+                            <div class="form-heading">下載</div>
+                                <a href="#" class="dropdown-item" id="a_download" title="100萬像素圖檔下載(CC0)" data-bs-toggle="modal" data-bs-target="#D1">
+                                    <img src="/Content/images/svg/1MP.svg" alt="100萬像素圖示" />
+                                    <span>100萬像素圖檔下載(CC0)</span>
+                                </a>
+                                                             <a href="#" class="dropdown-item" id="a_600picture" title="600萬像素圖檔下載(CC BY 4.0)" data-bs-toggle="modal" data-bs-target="#D6">
+                                        <img src="/Content/images/svg/6MP.svg" alt="600萬像素圖示" />
+                                        <span>600萬像素圖檔下載(CC BY 4.0)</span>
+                                 </a>
+                        </div>
+                        <div class="menu-2">
+                            <div class="form-heading">使用說明</div>
+                            <img src="/Content/images/svg/CC0.svg" alt="" /><span>CC0</span>
+                            <p>低階圖像無須申請、不限用途、不用付費即可公開使用，且不需註明出處。</p>
+                            <img src="/Content/images/svg/CC.svg" alt="" />
+                            <img src="/Content/images/svg/CC_BY_4.0.svg" alt="" /><span>CC BY 4.0</span>
+                            <p>中階圖像與文字均無須申請、不限用途、不用付費即可公開使用，請於適當位置呈現姓名標示。</p>
+
+                            <div class="copy-btn">
+                                <button id="copyButton" class="btn btn-project2" id="copy">
+                                    <span class="material-icons-outlined"> content_copy </span>
+                                    <span>複製標示文字</span>
+                                </button>
+                            </div>
+                            <div id="textToCopy">剔犀雲紋盒。國立故宮博物院，台北，CC BY 4.0 &#64; www.npm.gov.tw</div>
+                        </div>
+                    </div>
+                        <a href="#" role="button" id="IIIFMenu" class="tool-btn" data-bs-toggle="dropdown" aria-expanded="false" title="使用IIIF">
+                            <img src="/Content/images/svg/IIIF-colored.svg" alt="IIIF圖示" />
+                        </a>
+                        <ul class="dropdown-menu" aria-labelledby="IIIFMenu">
+                            <li>
+                                <a class="dropdown-item" href="uid/25988?manifest=https://digitalarchive.npm.gov.tw/Integrate/GetJson?cid=25988%26dept=U" id="CopyManifest" title="複製IIIF連結" class="opendata" onclick="copyManifest('https://digitalarchive.npm.gov.tw' + '/Integrate/GetJson?cid=25988&dept=U'); return false;">
+                                    <img src="/Content/images/svg/IIIF-link.svg" alt="IIIF圖示" />
+                                    <span>複製IIIF連結</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="/Integrate/IIIFViewer?id=25988&dep=U&imageName=" target="_blank" rel="noopener noreferrer" class="dropdown-item" title="開啟IIIF檢視">
+                                    <img src="/Content/images/svg/IIIF-colored.svg" alt="IIIF圖示" />
+                                    <span>開啟IIIF</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="/Json/NPMIIIF.pdf" class="dropdown-item" title="IIIF使用說明">
+                                    <span class="material-icons-outlined"> article </span>
+                                    <span>什麼是IIIF?</span>
+                                </a>
+                            </li>
+                        </ul>
+                </div>
+            </div>
+        </div>
+        <!-- 詳細內容 -->
+        <div class="details-body">
+            <div class="nav" id="details-tab" role="tablist" aria-orientation="vertical">
+                <a href="#" class="nav-link active" id="details-1-tab" data-bs-toggle="pill" data-bs-target="#details-1" type="button" role="tab" aria-controls="details-1" aria-selected="true"><span>基本資料</span></a>
+                    <a href="#" class="nav-link" id="details-2-tab" data-bs-toggle="pill" data-bs-target="#details-2" type="button" role="tab" aria-controls="details-2" aria-selected="false"><span>參考資料</span></a>
+                                <a href="#" class="nav-link" id="details-4-tab" data-bs-toggle="pill" data-bs-target="#details-4" type="button" role="tab" aria-controls="details-4" aria-selected="false"><span>保存維護</span></a>
+            </div>
+            <div class="tab-content" id="details-tabContent">
+                <div class="tab-pane fade show active" id="details-1" role="tabpanel" aria-labelledby="details-1-tab">
+                    <!--<div class="nav-title">基本資料</div>-->
+        <div class="responsive">
+            <table class="table">
+                <colgroup>
+                    <col span="1" class="width1" />
+                </colgroup>
+                    <tr>
+                        <td>文物統一編號</td>
+                        <td>
+
+                            故玉002115N000000002
+                        </td>
+                    </tr>
+                                    <tr>
+                        <td>品名</td>
+                        <td>
+                            剔犀雲紋盒
+                                <br />
+Black tixi lacquer box with cloud pattern                        </td>
+                    </tr>
+                                                    <tr>
+                        <td>時代</td>
+                        <td>
+                            南宋至元
+                                <br />
+                            西元1127-1368年                        </td>
+                    </tr>
+                                    <tr>
+                        <td>尺寸</td>
+                        <td>高3.9公分 徑8.4公分</td>
+                    </tr>
+                                    <tr>
+                        <td>說明</td>
+                        <td>
+                            平底，蓋頂圓，子母口，盒內髹黑漆。盒面設計三個大型如意雲紋，紋飾跨越盒側，雲紋造型寬而扁，肩連肩，轉折處尖銳，造型俐落大方。漆面以刀切出的凹槽斜深而底圓，黑色漆層的側面露出兩條紅色線，細絲樣的線條隨著紋飾旋繞，清晰而優雅。全器漆色黑亮，具透明感，漆層正面與側面的轉折處打磨圓潤。盒底紋樣與盒蓋相同。紋飾安排疏朗，如意雲紋的造型較外揚，整體氣氛，英挺雄壯。
+                        </td>
+                    </tr>
+            </table>
+        </div>
+    </div>
+        <div class="tab-pane fade" id="details-2" role="tabpanel" aria-labelledby="details-2-tab">
+            <!--<div class="nav-title">參考資料</div>-->
+                    <div class="responsive">
+                        <table class="table">
+                            <colgroup></colgroup>
+                            <tr>
+                                <th>書名</th>
+                                <th>作者/編者</th>
+                                <th>出版者</th>
+                                <th>出版日期</th>
+                            </tr>
+                                <tr>
+                                    <td>《大汗的世紀：蒙元時代的多元文化與藝術》</td>
+                                    <td>石守謙、葛婉章主編</td>
+                                    <td>臺北巿：國立故宮博物院</td>
+                                    <td>2001/10</td>
+                                </tr>
+                                <tr>
+                                    <td>《和光剔彩─故宮藏漆》</td>
+                                    <td>陳慧霞</td>
+                                    <td>臺北巿：國立故宮博物院</td>
+                                    <td>2008/02</td>
+                                </tr>
+                                <tr>
+                                    <td>《文藝紹興－南宋藝術與文化‧器物卷》</td>
+                                    <td>蔡玫芬</td>
+                                    <td>臺北巿：國立故宮博物院</td>
+                                    <td>2010/10</td>
+                                </tr>
+                        </table>
+                    </div>
+                </div>
+                <div class="tab-pane fade" id="details-4" role="tabpanel" aria-labelledby="details-4-tab">
+                <!--<div class="nav-title">保存維護</div>-->
+                <div class="nav-info">本院文物保存維護依〈國立故宮博物院典藏文物管理作業要點〉及〈國立故宮博物院文物修護業務作業原則〉辦理</div>
+
+                <a href="" class="btn btn-project2" id="Invertory" onclick="Invertory('故玉002115N000000002')"  title="移至抽盤點紀錄[另開新視窗]">抽盤點紀錄</a>
+                <a href="" class="btn btn-project2" id="Repair" onclick="Repair('故玉002115N000000002')"  title="移至修護紀錄[另開新視窗]">修護紀錄</a>
+            </div>
+        </div>
+    </div>
+    <!-- 關聯文物 -->
+                <div class="details-carousel" id="relateDiv">
+                </div>
+                <!-- 其他典藏 -->
+                <div class="details-carousel" id="recommandDiv">
+                </div>
+            </div>
+
+    <div class="modal fade" data-bs-backdrop="static" id="D1" tabindex="-1" role="dialog" aria-labelledby="D1">
+        <div class="modal-dialog modal-sm modal-dialog-centered" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <span class="modal-title">100萬像素圖檔下載</span>
+                    <div class="btn-close">
+                        <button type="button" id="Download100CloseBtn"  class="btn btn-icon" data-bs-dismiss="modal" title="關閉" aria-label="關閉視窗"><span class="material-icons-outlined"> close </span></button>
+                    </div>
+                </div>
+                <div class="modal-body">
+                    <div class="form-body">
+                        <div class="form-line">
+                            <label class="form-title" for="capchaCode100"><span>驗證碼</span></label>
+                            <div class="form-keyin">
+                                <input type="text" name="" id="captcha100text" class="form-control" placeholder="請輸入驗證碼">
+                                <span class='error-msg' id='catpcha100ValidateMsg' style='display:none;'>驗證碼錯誤</span>
+                                <div class="code">
+                                    <img id="captchaImg100" src="/ImageDownload/GetCaptchaImageFor100"  onclick="this.src = this.src+'?'" alt="驗證碼圖片">
+                                    <a href="javascript:void(0);" onclick="ChangeValidateCode100()" class="btn btn-default" title="重新產生驗證碼">
+                                        <span class="material-icons-outlined">replay</span>
+                                        <span class="code-text">重新產生</span>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-footer">
+                        <input type="button" class="btn btn-default" value="關閉" data-bs-dismiss="modal" onclick="CloseDialog100()"  />
+                        <input type="button" class="btn btn-project" value="下載" onclick="Download100()" />
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" data-bs-backdrop="static" id="D6" tabindex="-1" role="dialog" aria-labelledby="D6">
+        <div class="modal-dialog modal-sm modal-dialog-centered" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <span class="modal-title">600萬像素圖檔下載</span>
+                    <div class="btn-close">
+                        <button type="button" id="Download600CloseBtn" class="btn btn-icon" data-bs-dismiss="modal" title="關閉" aria-label="關閉視窗"><span class="material-icons-outlined"> close </span></button>
+                    </div>
+                </div>
+                <div class="modal-body">
+                    <div class="form-body">
+                        <div class="form-line">
+                            <label class="form-title" for="capchaCode600"><span>驗證碼</span></label>
+                            <div class="form-keyin">
+                                <input type="text" name="" id="captcha600text" class="form-control" placeholder="請輸入驗證碼">
+                                <span class='error-msg' id='catpcha600ValidateMsg' style='display:none;'>驗證碼錯誤</span>
+                                <div class="code">
+                                    <img id="captchaImg600" src="/ImageDownload/GetCaptchaImageFor600"  onclick="this.src = this.src+'?'" alt="驗證碼圖片">
+                                    <a href="javascript:void(0);" onclick="ChangeValidateCode600()" class="btn btn-default" title="重新產生驗證碼">
+                                        <span class="material-icons-outlined">replay</span>
+                                        <span class="code-text">重新產生</span>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-footer">
+                        <input type="button" class="btn btn-default" value="關閉" data-bs-dismiss="modal"  onclick="CloseDialog600()" />
+                        <input type="button" class="btn btn-project" value="下載" onclick="Download600()" />
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+
+<script>
+    $(document).ready(function () {
+        GetRelateCollectionsUtensil(25988);
+        GetRecommandCollectionsUtensil(25988);
+
+    });
+
+    $("#Invertory").click(function (e) {
+        e.preventDefault();
+    });
+    $("#Repair").click(function (e) {
+        e.preventDefault();
+    });
+
+
+    function OpenIIIF(src) {
+        const queryString = src.includes('?') ? src.split('?')[1] : '';
+        if (!queryString) {
+            console.log("Invalid URL: No query parameters found.");
+            return;
+        }
+
+        // 使用 URLSearchParams 解析參數
+        const params = new URLSearchParams(queryString);
+        const imageId = params.get('imageId');
+        const randomCode = params.get('randomCode');
+        var iiifUrl = '/Integrate/IIIFViewer';
+        if (!imageId || !randomCode) {
+            console.log("Invalid URL: Required parameters are missing.");
+        } else if (!isNaN(imageId) && !isNaN(randomCode)) {
+
+            iiifUrl = iiifUrl + "?id=" + 25988+"&dep=U" + "&imageName=" + imageId + "^^^" + randomCode;
+            console.log(`ImageID: ${parseInt(imageId)}, RandomCode: ${parseInt(randomCode)}`);
+        
+        } else {
+            console.log("Parameters are not valid integers.");
+        }
+        return iiifUrl;
+    }
+
+    function GetRelateCollectionsUtensil(_id) {
+        $.ajax({
+            type: "Post",
+            url: '/Collection/GetRelateCollections',
+            data: {
+                "id": _id,
+                "dept": "U",
+            },
+            success: function (res) {
+                //regGetChinaDynSpace(res);
+                //$("#counts").html(res.counts);
+                $("#relateDiv").html(res);
+                if (res.length > 10) {
+                    const myCarousel = document.querySelector('#Carousel1');
+                    const carousel = new bootstrap.Carousel(myCarousel, {
+                        //interval: 3000,    // 自動播放間隔（3秒）
+                        //wrap: true,        // 循環播放
+                        keyboard: true,
+                        touch: true,       // 啟用觸控滑動
+                        //ride: 'carousel'   // 自動啟動輪播
+                    });
+                }
+            },
+            error: function (xhr, ajaxOptions, thrownError) {
+                //alert(xhr.responseText);
+                //$("#loading").hide();
+            }
+        }).done(function () {
+            //sessionStorage.removeItem("loading");
+        });
+    }
+    function GetRecommandCollectionsUtensil(_id) {
+    $.ajax({
+        type: "Post",
+        url: '/Collection/GetRecommandCollection',
+        data: {
+            "id": _id,
+            "dept": "U",
+        },
+        success: function (res) {
+            //regGetChinaDynSpace(res);
+            //$("#counts").html(res.counts);
+            $("#recommandDiv").html(res);
+            if (res.length > 10) {
+                const myCarousel = document.querySelector('#Carousel2');
+                const carousel = new bootstrap.Carousel(myCarousel, {
+                    //interval: 3000,    // 自動播放間隔（3秒）
+                    //wrap: true,        // 循環播放
+                    keyboard: true,
+                    touch: true,       // 啟用觸控滑動
+                    //ride: 'carousel'   // 自動啟動輪播
+                });
+            }
+        },
+        error: function (xhr, ajaxOptions, thrownError) {
+            //alert(xhr.responseText);
+            //$("#loading").hide();
+        }
+    }).done(function () {
+        //sessionStorage.removeItem("loading");
+    });
+}
+    $("#a_copy_url").click(function () {
+        var current_url = location.href;
+        var temp = $('<input>'); // 建立input物件
+        $('body').append(temp); // 將input物件增加到body
+        temp.val(current_url).select(); // 將連結加到input物件value
+        document.execCommand('copy'); // 複製
+        temp.remove(); // 移除input物件
+        alert('複製連結成功')
+    });
+
+    function copyManifest(str) {
+        const el = document.createElement('textarea');
+        el.value = str;
+        document.body.appendChild(el);
+        el.select();
+        document.execCommand('copy');
+        alert("複製成功：'" + el.value);
+        document.body.removeChild(el);
+    }
+
+    function Invertory(id) {
+        //送出表單
+        $("#cu1").val(id);
+        window.open('', 'NewWindow');
+        document.getElementById("form1").submit();
+    }
+
+    function Repair(id) {
+        //送出表單
+        $("#cu2").val(id);
+        window.open('', 'NeoWindow');
+        document.getElementById("form2").submit();
+
+    }
+
+    function getRandom(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+    };
+
+    function CloseDialog100(callback) {
+        $("#catpcha100ValidateMsg").hide();
+        $("#Download100CloseBtn").click();
+        $("#captcha100text").val('');
+        ChangeValidateCode100();
+        if (callback) {
+            callback();
+        }
+    }
+
+    function ChangeValidateCode100(callback) {
+        var img = document.getElementById('captchaImg100');
+        img.src = img.src + "?x=" + getRandom(1, 1000000);
+
+        img.onload = function () {
+            if (callback) {
+                callback(); // 图片加载完成后调用回调
+            }
+        };
+
+        img.onerror = function () {
+            console.error('Image loading failed.');
+            if (callback) {
+                callback(); // 仍然调用回调，处理错误
+            }
+        };
+    }
+
+    function Download100() {
+        $("#gallery").find(".ug-thumb-selected").find(".ug-thumb-border-overlay").each(function () {
+
+            var $show_image = $(this).prev('img');
+            image_id = $show_image.data('image-id');
+            var image_code = $show_image.data('image-code');
+            var image_name = $show_image.data('image-name');
+
+            if (image_id) {
+                var cid = '25988';
+                $("#image_id").val(image_id);
+                $("#cid").val(cid);
+                $("#image_code").val(image_code);
+                var postData = new FormData($('form').get(0));
+                postData.append("ImageId", image_id);
+                postData.append("Dep", "U");
+                postData.append("RandomCode", image_code);
+                postData.append("ItemId", cid);
+                postData.append("ImageName", image_name);
+                postData.append("CaptchaCode", $("#captcha100text").val());
+                url = "/ImageDownload/DownloadDialog100";
+
+                $.ajax({
+                    url: url,
+                    type: "POST",
+                    data: postData,
+                    dataType: "json",
+                    async: true, //true:預設，非同步執行；false:同步執行(非必要不使用同步執行)
+                    cache: false,
+                    contentType: false,         // 告诉jQuery不要去這置Content-Type
+                    processData: false,         // 告诉jQuery不要去處理發送的數據
+
+                    success: function (data) {
+                        if (data.result) {
+                            CloseDialog100(function () {
+                                ChangeValidateCode100(function () {
+                                    DownloadImage100(data.ImageName, data.ImageId, data.Dep, data.ImageCode, data.Cid, data.Captcha);
+                                });
+                            });
+                        }
+                        else {
+                            $("#catpcha100ValidateMsg").show();
+                            ChangeValidateCode100();
+
+                        }
+                    },
+                    error: function (jqXHR, status, errorThrown) {
+                        console.log(jqXHR);
+                        console.log(status);
+                        console.log(errorThrown);
+                        alert('目前作業失敗，請稍後再試~ 或是向典藏系統管理人員請求協助!!');
+                    }
+                });
+            }
+        });
+
+    }
+
+    function DownloadImage100(imageName, imageid, dep, code, cid, captcha) {
+        var url = '/ImageDownload/Download100' + "?imageId=" + imageid + "&dept=" + dep + "&cid=" + cid + "&capchaCode=" + captcha + "&code=" + code;
+        var element = document.createElement('a');
+        element.setAttribute('href', url);
+        //element.setAttribute('target', '_blank');
+        element.style.display = 'none';
+        
+        element.click();
+    }
+
+
+
+
+    function CloseDialog600(callback) {
+        $("#catpcha600ValidateMsg").hide();
+        $("#Download600CloseBtn").click();
+        $("#captcha600text").val('');
+        ChangeValidateCode600();
+        if (callback) {
+            callback();
+        }
+    }
+
+    function ChangeValidateCode600(callback) {
+        var img = document.getElementById('captchaImg600');
+        img.src = img.src + "?x=" + getRandom(1, 1000000);
+
+        img.onload = function () {
+            if (callback) {
+                callback(); // 图片加载完成后调用回调
+            }
+        };
+
+        img.onerror = function () {
+            console.error('Image loading failed.');
+            if (callback) {
+                callback(); // 仍然调用回调，处理错误
+            }
+        };
+    }
+
+    function Download600() {
+        $("#gallery").find(".ug-thumb-selected").find(".ug-thumb-border-overlay").each(function () {
+
+            var $show_image = $(this).prev('img');
+            image_id = $show_image.data('image-id');
+            var image_code = $show_image.data('image-code');
+            var image_name = $show_image.data('image-name');
+
+            if (image_id) {
+                var cid = '25988';
+                $("#image_id").val(image_id);
+                $("#cid").val(cid);
+                $("#image_code").val(image_code);
+                var postData = new FormData($('form').get(0));
+                postData.append("ImageId", image_id);
+                postData.append("Dep", "U");
+                postData.append("RandomCode", image_code);
+                postData.append("ItemId", cid);
+                postData.append("ImageName", image_name);
+                postData.append("CaptchaCode", $("#captcha600text").val());
+                url = "/ImageDownload/DownloadDialog600";
+
+                $.ajax({
+                    url: url,
+                    type: "POST",
+                    data: postData,
+                    dataType: "json",
+                    async: true, //true:預設，非同步執行；false:同步執行(非必要不使用同步執行)
+                    cache: false,
+                    contentType: false,         // 告诉jQuery不要去這置Content-Type
+                    processData: false,         // 告诉jQuery不要去處理發送的數據
+
+                    success: function (data) {
+                        if (data.result) {
+                            CloseDialog600(function () {
+                                ChangeValidateCode600(function () {
+                                    DownloadImage600(data.ImageName, data.ImageId, data.Dep, data.ImageCode, data.Cid, data.Captcha);
+                                });
+                            });
+                        }
+                        else {
+                            $("#catpcha600ValidateMsg").show();
+                            ChangeValidateCode600();
+
+                        }
+                    },
+                    error: function (jqXHR, status, errorThrown) {
+                        console.log(jqXHR);
+                        console.log(status);
+                        console.log(errorThrown);
+                        alert('目前作業失敗，請稍後再試~ 或是向典藏系統管理人員請求協助!!');
+                    }
+                });
+            }
+        });
+
+    }
+
+    function DownloadImage600(imageName, imageid, dep, code, cid, captcha) {
+        var url = '/ImageDownload/Download600' + "?imageId=" + imageid + "&dept=" + dep + "&cid=" + cid + "&capchaCode=" + captcha + "&code=" + code;
+        var element = document.createElement('a');
+        element.setAttribute('href', url);
+        //element.setAttribute('target', '_blank');
+        element.style.display = 'none';
+        element.click();
+        
+    }
+
+</script>
+
+        <footer id="footer">
+            <div class="footer-top">
+                <a href="#B" id="B" name="B" accesskey="B" class="accesskey" title="頁尾網站資訊，包含聯絡資訊、網站資料開放宣告、隱私權宣告、資訊安全政策等訊息">:::</a>
+                <a href="https://www.npm.gov.tw/" target="_blank" rel="noopener noreferrer" class="logo2">
+                    <img src="/Content/images/LOGO7.svg" alt="國立故宮博物院LOGO" />
+                </a>
+                <div class="footer-details1">
+                    <a href="#" class="" data-bs-toggle="dropdown" aria-expanded="false" title="查看網站資料開放宣告">網站資料開放宣告</a>
+                    <div class="dropdown-menu">
+                        <div class="footer-head">網站資料開放宣告</div>
+                        <p>
+                            <span>開放院藏書畫類、器物類、織品類文物低階圖像（100萬畫素）計約41萬幅， 以</span><a class="primary" href="https://creativecommons.org/publicdomain/zero/1.0/deed.zh-hant" target="_blank" rel="noopener noreferrer" >「公眾領域貢獻宣告」（CC0）規範</a><span> ，不須註明出處。</span>
+                        </p>
+                        <p>
+                            <span>開放院藏書畫類、器物類、織品類文物中階圖像（600萬畫素）計約41萬幅，中階圖檔及本網站文字均以</span><a class="primary" href="https://creativecommons.org/licenses/by/4.0/deed.zh-hant" target="_blank" rel="noopener noreferrer" >「CC授權條款4.0」之CC BY 姓名標示規範</a><span>，無須申請、不限用途、不用付費即可公開使用，惟需於適當位置呈現中文或英文姓名標示（選擇一種表示型式），○○○○○為使用圖檔之品名。</span>
+                        </p>
+                        <p>
+                            中文表示型式：
+                        </p>
+                        <p>
+                            ○○○○○ 國立故宮博物院，臺北，CC BY 4.0 &#64; www.npm.gov.tw
+                        </p>
+                        <p>
+                            英文表示型式：
+                        </p>
+                        <p>
+                            ○○○○○ The National Palace Museum, Taipei, CC BY 4.0 &#64; www.npm.gov.tw
+                        </p>
+                        <p>
+                            上述文物低階、中階圖像，均無需申請、不限用途、不用付費，可直接下載，公開使用，但不包括專利權及商標權。惟使用者使用開放資料之圖檔自行製作製成品時，應避免使他人誤會為係本院所製作之製成品。
+                        </p>
+                    </div>
+                    <span>　·　</span>
+                    <a href="https://www.npm.gov.tw/Articles.aspx?sno=02000178&l=1" target="_blank" rel="noopener noreferrer" title="移至隱私權宣告[另開新視窗]">隱私權宣告</a>
+                    <span>　·　</span>
+                    <a href="https://www.npm.gov.tw/Articles.aspx?sno=02000179&l=1" target="_blank" rel="noopener noreferrer" title="移至資訊安全政策[另開新視窗]">資訊安全政策</a>
+                    <span>　·　</span>
+                    <a href="#" class="" data-bs-toggle="dropdown" aria-expanded="false" target="_blank" rel="noopener noreferrer" title="查看關於本站">關於本站</a>
+                    <div class="dropdown-menu">
+                        <!--<div class="footer-head">關於本站</div>-->
+                        <p>關於本站</p>
+                        <ul>
+                            <li>
+                                《故宮典藏資料檢索》提供國立故宮博物院（簡稱本院）所藏器物、書畫和織品的典藏資料檢索，上述三者可再往下細分為銅器、陶瓷器、玉器、琺瑯器、雕刻、漆器、錢幣、文具、雜項、織品、絲繡、繪畫、法書、法帖、拓片和成扇等16類。
+                            </li>
+                            <li>
+                                <span>如需查詢本院所藏檔案文獻，請至</span><a class="primary" href="https://qingarchives.npm.edu.tw/" target="_blank" rel="noopener noreferrer" title="移至國立故宮博物院清代檔案檢索系統[另開新視窗]">國立故宮博物院清代檔案檢索系統</a>。
+                            </li>
+                            <li>
+                                <span>如需查詢本院所藏善本古籍，請至</span><a class="primary" href="https://rarebooks-maps.npm.edu.tw/index.php" target="_blank" rel="noopener noreferrer" title="移至國立故宮博物院古籍輿圖檢索系統[另開新視窗]">國立故宮博物院古籍輿圖檢索系統</a>。
+                            </li>
+                        </ul>
+                        <ul>
+                        </ul>
+                        <p>使用方式</p>
+                        <ul>
+                            <li>
+                                《故宮典藏資料檢索》提供使用者「簡易（關鍵字）查詢」、「進階查詢」、「查詢結果後分類篩選」等檢索功能，並有列表及卡片兩種模式可以檢視檢索結果，在列表模式可勾選搜尋結果並匯出清單（檔案格式為csv）。
+                            </li>
+                            <li>
+                                本站提供100萬畫素圖檔及600萬畫素圖檔予使用者下載利用，圖檔使用授權規範請參考本站網站資料開放宣告。使用者也可以直接在線上以IIIF瀏覽600萬畫素圖檔。
+                            </li>
+                        </ul>
+                        <p>IIIF服務</p>
+                        <ul>
+                            <li>
+                                <span>2021年本院導入國際圖像互通架構（International Image Interoperability Framework，</span><a class="primary" href="https://iiif.io" target="_blank" rel="noopener noreferrer" title="移至https://iiif.io[另開新視窗]">https://iiif.io</a><span>，以下簡稱IIIF），希望提供大眾更加便捷的文物資訊服務。IIIF為一數位文物影像的標準，該標準支援各國博物館的典藏資源系統，使用者可以將來自不同博物館的文物圖像，放在IIIF的瀏覽視窗中一同欣賞、比較。</span>
+                            </li>
+                            <li>
+                                IIIF多元且豐富的圖像閱覽功能，期待能提供學術研究者，在查詢圖像資料時更為簡便的數位人文工具，以及作為一般大眾與歷史文物之間的橋樑。
+                            </li>
+                            <li>
+                                <a class="primary" href="/Json/NPMIIIF.pdf" target="_blank" rel="noopener noreferrer" title="移至故宮數位典藏IIIF服務說明[另開新視窗]">故宮數位典藏IIIF服務說明</a>
+                            </li>
+                        </ul>
+                        <p>凡例</p>
+                        <ul>
+                            <li>
+                                <div>搜尋結果圖例</div>
+                                <span class="collect-1">總</span>：總集，指多件作品合為一卷或一冊。<br />
+                                <span class="collect-2">件</span>：附件，為總集中的作品。
+                            </li>
+                        </ul>
+                    </div>
+                    <span>　·　</span>
+                    <a href="https://contactus.npm.gov.tw/Web/case-apply.jsp?l=1&TArea=1" target="_blank" rel="noopener noreferrer" title="移至意見回饋[另開新視窗]">意見回饋</a>
+
+                </div>
+                <div class="footer-details2">國立故宮博物院著作權所有 © 2024 NATIONAL PALACE MUSEUM. All Rights Reserved.</div>
+            </div>
+        </footer>
+        <!-- 側邊浮動選單 -->
+        <div class="sidebar-bar">
+            <button class="sidebar-btn" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar-more" aria-expanded="false" aria-controls="sidebar-more" title="展開側邊浮動選單：字體縮放、分享、返回頂端">
+                <span class="material-icons-outlined"> more_vert </span>
+            </button>
+            <div class="sidebar-more collapse" id="sidebar-more">
+                <button id="font-up" class="sidebar-btn" title="字體放大">
+                    <span class="sidebar-title">字體放大</span>
+                    <div class="material-icons-outlined">text_increase</div>
+                </button>
+                <button id="font-down" class="sidebar-btn" title="字體縮小">
+                    <span class="sidebar-title">字體縮小</span>
+                    <div class="material-icons-outlined">text_decrease</div>
+                </button>
+                <div class="sidebar-btn sidebar-share" role="button" tabindex="-1">
+                    <span class="sidebar-title">分享</span>
+                    <a class="sidebar-line" href="javascript: void(window.open('https://line.me/R/msg/text/?'.concat(encodeURIComponent(location.href)) ));" title="分享到LINE">
+                        <span class="sr-only">LINE</span>
+                    </a>
+                    <a class="sidebar-facebook" href="javascript: void(window.open('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(location.href)));" title="分享到facebook">
+                        <span class="sr-only">facebook</span>
+                    </a>
+                    <a class="sidebar-twitter" href="javascript: void(window.open('http://twitter.com/share?url='+encodeURIComponent(location.href)));" title="分享到 X (twitter)">
+                        <span class="sr-only">twitter</span>
+                    </a>
+                    <div class="material-icons-outlined">share</div>
+                </div>
+                <a href="#" id="return-to-top" class="sidebar-btn" title="返回頂端">
+                    <span class="sidebar-title">返回頂端</span>
+                    <div class="material-icons-outlined">keyboard_tab</div>
+                </a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

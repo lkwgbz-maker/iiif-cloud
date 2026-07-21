@@ -7,8 +7,9 @@ __pycache__/
 .venv/
 venv/
 
-# Logs
+# Logs and local review state
 *.log
+data/dcriis_alignment_reviews.json
 
 # IDE
 .vscode/
