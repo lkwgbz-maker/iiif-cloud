@@ -67,8 +67,9 @@ class ImageItem:
     label: str
 
 
-def posix_rel(path: Path) -> str:
-    return path.relative_to(SOURCE_DIR).as_posix()
+def posix_rel(path: Path, source_dir: Path | None = None) -> str:
+    root = SOURCE_DIR if source_dir is None else Path(source_dir)
+    return path.relative_to(root).as_posix()
 
 
 def image_id_for(rel_path: str) -> str:
@@ -83,15 +84,16 @@ def public_label(rel_path: str) -> str:
     return PurePosixPath(rel_path).stem.replace("_", " ")
 
 
-def build_inventory() -> dict[str, ImageItem]:
-    if not SOURCE_DIR.exists():
-        raise SystemExit(f"Source directory does not exist: {SOURCE_DIR}")
+def build_inventory(source_dir: Path | None = None) -> dict[str, ImageItem]:
+    root = SOURCE_DIR if source_dir is None else Path(source_dir)
+    if not root.exists():
+        raise FileNotFoundError(f"Source directory does not exist: {root}")
 
     inventory: dict[str, ImageItem] = {}
-    for path in sorted(SOURCE_DIR.rglob("*")):
+    for path in sorted(root.rglob("*")):
         if not path.is_file() or path.suffix.lower() not in IMAGE_EXTENSIONS:
             continue
-        rel = posix_rel(path)
+        rel = posix_rel(path, root)
         group = PurePosixPath(rel).parts[0] if PurePosixPath(rel).parts else "Cloud"
         image_id = image_id_for(rel)
         inventory[image_id] = ImageItem(
@@ -104,8 +106,29 @@ def build_inventory() -> dict[str, ImageItem]:
     return inventory
 
 
-INVENTORY = build_inventory()
+INVENTORY: dict[str, ImageItem] = {}
 DIMENSIONS: dict[str, tuple[int, int]] = {}
+
+
+def configure_source(
+    source_dir: Path,
+    naming_index_path: Path | None = None,
+) -> dict[str, ImageItem]:
+    global SOURCE_DIR, NAMING_INDEX_PATH
+
+    root = Path(source_dir)
+    inventory = build_inventory(root)
+    SOURCE_DIR = root
+    NAMING_INDEX_PATH = (
+        Path(naming_index_path)
+        if naming_index_path is not None
+        else root / "cloud_pattern_crops" / "naming_check.csv"
+    )
+    INVENTORY.clear()
+    INVENTORY.update(inventory)
+    DIMENSIONS.clear()
+    dcriis_core.DCRIIS_RECORDS = None
+    return INVENTORY
 
 
 def dimensions(item: ImageItem) -> tuple[int, int]:
@@ -1263,6 +1286,11 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
+    try:
+        configure_source(SOURCE_DIR, NAMING_INDEX_PATH)
+    except FileNotFoundError as exc:
+        raise SystemExit(str(exc)) from exc
+
     print(f"Serving {len(INVENTORY)} images from {SOURCE_DIR}")
     print(f"Open http://{HOST}:{PORT}/")
     server = ThreadingHTTPServer((HOST, PORT), Handler)
