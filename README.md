@@ -3,7 +3,7 @@
 This local reference implementation is deployed at `E:\iiif-cloud`. It reads cloud-pattern images from:
 基于 Python 内置 HTTP 服务器的轻量级 IIIF Image API / Presentation API 本地服务，同时集成 DCRIIS Core MVP 文化数字资源互操作演示。
 
-> 一句话简介：零依赖（除 Pillow）的 IIIF 图像服务，支持云纹图库浏览、IIIF 标准裁剪、以及 DCRIIS 文化元数据与语义标注导出。
+> 一句话简介：依赖 Pillow、RDFLib 和 pySHACL 的轻量级原型，支持云纹图库浏览、IIIF 标准裁剪，以及 DCRIIS 文化元数据、知识图谱与语义标注导出。
 
 The original image directory is read-only to Docker and is never modified by the service.
 ---
@@ -20,7 +20,7 @@ Run the offline test suite with the existing virtual environment:
 cd E:\iiif-cloud
 & .\.venv\Scripts\python.exe -m unittest -v test_server.py
 ```
-- **图像服务**：将本地图库中的云纹图片自动发布为符合 IIIF Image API 3.0 的图像服务端点，支持任意区域裁剪、缩放、旋转、格式转换。
+- **图像服务**：将本地图库中的云纹图片发布为 IIIF Image API 3.0 Level 1 图像服务，支持规范区域裁剪、受限缩放、0 度旋转以及 JPEG/PNG 输出。
 - **展陈浏览**：自动生成 IIIF Collection 与 Manifest，可直接在兼容的 IIIF 阅览器（如 Mirador、Universal Viewer）中打开。
 - **文化数字资源互操作（DCRIIS Core MVP）**：以 10 条精选云纹资源为例，展示从核心文化元数据、IIIF 图像复用、W3C Web Annotation 语义标注到 JSON-LD 导出的最小互操作路径。
 
@@ -31,10 +31,12 @@ cd E:\iiif-cloud
 ```text
 http://127.0.0.1:8182/iiif/3/collection.json
 http://127.0.0.1:8182/iiif/3/manifests/ChunqiuZhanguo.json
-http://127.0.0.1:8182/iiif/3/ChunqiuZhanguo/ChunqiuZhanguo_Cloud_001_detail.png/pct:10,10,40,40/300,/0/default.jpg
+http://127.0.0.1:8182/iiif/3/ChunqiuZhanguo%2FChunqiuZhanguo_Cloud_001_detail.png/pct:10,10,40,40/300,/0/default.jpg
 ```
 
-The local Python implementation supports the Image API operations used by this MVP. The conformance statement deliberately does not claim complete IIIF compliance.
+The image service implements IIIF Image API 3.0 Level 1, including centered `square`, base-URI redirects, the JSON-LD media type for `info.json`, encoded identifiers, strict output formats, and enforced output limits. Percentage regions, PNG, `color`, and `gray` are advertised extensions. Arbitrary rotation is not supported. Level 2 and independently validated Presentation API compliance remain out of scope.
+
+Rendered output defaults to 4096 pixels in each dimension and 16,777,216 pixels in area. Configure `CLOUD_IIIF_MAX_WIDTH`, `CLOUD_IIIF_MAX_HEIGHT`, and `CLOUD_IIIF_MAX_AREA` together to change these advertised and enforced limits.
 
 ## DCRIIS Core MVP
 
@@ -51,11 +53,12 @@ The MVP exposes 10 curated cloud-pattern resources with:
 
 - **IIIF Image API 3.0（Level 1）**
   - 支持 `info.json` 图像信息描述
-  - 支持像素区域与百分比区域裁剪（`region`）
+  - 支持 `full`、像素、百分比与居中 `square` 区域裁剪（`region`）
   - 支持多种尺寸语法：`max`、`w,`、`,h`、`!w,h`、`w,h`
-  - 支持 `default` / `gray` 质量输出
+  - 旋转参数仅支持 `0` / `0.0`
+  - 支持 `default` / `color` / `gray` 质量输出
   - 输出格式：`jpg`、`png`
-- **IIIF Presentation API 3.0**
+- **IIIF Presentation API 3.0（MVP 输出，尚未单独验证合规性）**
   - 自动生成 `/iiif/3/collection.json` Collection
   - 按文件夹自动生成 `/iiif/3/manifests/{group}.json` Manifest
 - **Web 展陈界面**
@@ -66,7 +69,7 @@ The MVP exposes 10 curated cloud-pattern resources with:
   - 资源列表、单条资源、JSON-LD、语义标注（Annotation）API
   - 合规性声明（Conformance Statement）API
   - 可交互的演示页面，支持按时期筛选与关键词搜索
-- **跨域支持**：默认响应头携带 `Access-Control-Allow-Origin: *`
+- **跨域策略**：IIIF 与只读 API 支持通配符 CORS；审核写响应不返回通配符 CORS。
 - **Docker 支持**：提供 Dockerfile 与 docker-compose.yml，一键容器化运行
 
 ---
@@ -76,7 +79,7 @@ The MVP exposes 10 curated cloud-pattern resources with:
 | 层级 | 技术 |
 |------|------|
 | 语言 | Python 3.13 |
-| 图像处理 | Pillow 12.0.0 |
+| 图像与语义处理 | Pillow 12.0.0、RDFLib 7.6.0、pySHACL 0.40.0 |
 | HTTP 服务器 | Python 内置 `http.server`（`ThreadingHTTPServer`） |
 | 容器化 | Docker / Docker Compose |
 | 数据格式 | JSON、JSON-LD、IIIF 3.0、W3C Web Annotation |
@@ -88,7 +91,7 @@ The MVP exposes 10 curated cloud-pattern resources with:
 ```text
 iiif-cloud/
 ├── server.py                  # 主服务入口（IIIF + DCRIIS）
-├── requirements.txt           # Python 依赖（仅 Pillow）
+├── requirements.txt           # Python 依赖（Pillow、RDFLib、pySHACL）
 ├── Dockerfile                 # Docker 构建文件
 ├── docker-compose.yml         # Docker Compose 配置
 ├── start.ps1                  # Windows PowerShell 启动脚本
@@ -150,7 +153,7 @@ Refresh publishes a new immutable snapshot only after all 10 records, manifests,
 ### 环境要求
 
 - Python 3.10+
-- Pillow（`pip install Pillow`）
+- Pillow、RDFLib、pySHACL（`pip install -r requirements.txt`）
 - 本地图库目录（默认 `E:\China_Culture_DB\01_Patterns\Cloud`）
 
 ### 1. 安装依赖
@@ -223,13 +226,15 @@ POST /dcriis/api/alignments/{id}/reviews
 
 A POST body contains `status` (`approved` or `rejected`), `reviewer`, and an optional `note`. The server records the assertion's current evidence fingerprint. A decision is projected only when its fingerprint still matches the current evidence. Older and fingerprint-less legacy decisions remain visible as historical/stale events but cannot approve changed evidence.
 
+Review writes are disabled unless `DCRIIS_REVIEW_TOKEN` is set before startup. Enter the same token in the password field on `/dcriis/review`, or send `Authorization: Bearer <token>` with `Content-Type: application/json`. Browser origins are checked against `DCRIIS_REVIEW_ALLOWED_ORIGINS`; the default rate limit is 30 requests per client address per 60 seconds.
+
 Events are append-only and stored in:
 
 ```text
 E:\iiif-cloud\data\dcriis_alignment_reviews.json
 ```
 
-This is a local single-user demonstration. Production authentication, authorization, and concurrent editorial workflow remain out of scope.
+The bearer token is a local administrator gate, not a multi-user identity or authorization system. Production identity management, role-based authorization, durable distributed rate limiting, and concurrent editorial workflow remain out of scope.
 
 ## DCRIIS Core Profile 0.2-draft
 
@@ -285,6 +290,7 @@ After Docker Desktop is installed and running:
 
 ```powershell
 cd E:\iiif-cloud
+$env:DCRIIS_REVIEW_TOKEN = '<long-random-admin-token>'
 docker compose config
 docker compose build
 docker compose up
@@ -326,7 +332,7 @@ and `/dcriis/api/graph.jsonld`.
 ### 5. IIIF 图像裁剪示例
 
 ```text
-http://127.0.0.1:8182/iiif/3/ChunqiuZhanguo/ChunqiuZhanguo_Cloud_001_detail.png/pct:10,10,40,40/300,/0/default.jpg
+http://127.0.0.1:8182/iiif/3/ChunqiuZhanguo%2FChunqiuZhanguo_Cloud_001_detail.png/pct:10,10,40,40/300,/0/default.jpg
 ```
 
 含义：对指定图片取左上角 10%、宽高各 40% 的区域，缩放到宽度 300 像素，输出 JPEG。
@@ -336,20 +342,6 @@ http://127.0.0.1:8182/iiif/3/ChunqiuZhanguo/ChunqiuZhanguo_Cloud_001_detail.png/
 ```bash
 python test_server.py
 ```
-
----
-
-## 📸 截图占位
-
-> 以下为本项目主要界面预览占位，实际部署后可替换为真实截图。
-
-| 页面 | 预览 |
-|------|------|
-| 云纹图库首页 | ![首页截图](docs/screenshots/home.png) |
-| DCRIIS Core MVP 演示 | ![DCRIIS截图](docs/screenshots/dcriis.png) |
-| IIIF Collection JSON | ![Collection截图](docs/screenshots/collection.png) |
-
-（如项目中无 `docs/screenshots/` 目录，可创建后放置截图。）
 
 ---
 

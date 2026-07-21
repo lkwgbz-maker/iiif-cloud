@@ -193,7 +193,7 @@ def dcriis_review_html(
             detail_path = str(local_values.get("detailImagePath") or "")
             region = str(local_values.get("region") or "full")
             local_thumbnail = (
-                f"/iiif/3/{quote(detail_path, safe='/')}/"
+                f"/iiif/3/{quote(detail_path, safe=':')}/"
                 f"{quote(region, safe=':,')}/400,/0/default.jpg"
             )
             snapshot_version = str(
@@ -279,6 +279,7 @@ def dcriis_review_html(
     body = f"""<style>
 .review-controls {{ display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-bottom: 18px; }}
 .review-controls label {{ display: grid; gap: 5px; color: var(--muted); font-size: 12px; }}
+.review-controls input, .review-controls select {{ min-height: 36px; border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; color: var(--ink); background: white; font: inherit; }}
 .review-list {{ display: grid; gap: 14px; }}
 .review-row {{ border: 1px solid var(--line); border-radius: 8px; background: white; padding: 16px; overflow-wrap: anywhere; }}
 .review-summary {{ display: flex; justify-content: space-between; gap: 16px; }}
@@ -323,6 +324,7 @@ def dcriis_review_html(
 </header>
 <main>
   <section class="review-controls">
+    <label for="review-token"><span class="lang-en">Review token</span><span class="lang-zh">审核令牌</span><input id="review-token" type="password" autocomplete="off" required></label>
     <label for="review-source"><span class="lang-en">Source</span><span class="lang-zh">来源</span><select id="review-source"><option value="">All sources / 全部来源</option><option value="cloud-pattern-naming-index">Naming index / 命名索引</option><option value="national-palace-museum-iiif">National Palace Museum / 国立故宫博物院</option></select></label>
     <label for="review-predicate"><span class="lang-en">Relationship</span><span class="lang-zh">关系</span><select id="review-predicate"><option value="">All relationships / 全部关系</option><option value="alignedWith">Exact alignment / 精确对齐</option><option value="relatedMotif">Related motif / 相关纹样</option></select></label>
     <label for="review-status"><span class="lang-en">Status</span><span class="lang-zh">状态</span><select id="review-status"><option value="">All statuses / 全部状态</option><option value="proposed">Proposed / 待审核</option><option value="approved">Approved / 已批准</option><option value="rejected">Rejected / 已拒绝</option></select></label>
@@ -334,6 +336,7 @@ const rows = Array.from(document.querySelectorAll('.review-row'));
 const sourceFilter = document.querySelector('#review-source');
 const predicateFilter = document.querySelector('#review-predicate');
 const statusFilter = document.querySelector('#review-status');
+const reviewTokenInput = document.querySelector('#review-token');
 const langButtons = Array.from(document.querySelectorAll('[data-lang-target]'));
 function setLanguage(lang) {{ document.body.dataset.lang = lang; langButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.langTarget === lang))); }}
 function applyFilters() {{
@@ -351,13 +354,15 @@ for (const row of rows) {{
   const result = row.querySelector('.review-result');
   const actions = Array.from(row.querySelectorAll('[data-action]'));
   for (const button of actions) button.addEventListener('click', async () => {{
+    const reviewToken = reviewTokenInput.value.trim();
     const reviewer = form.elements.reviewer.value.trim();
     const note = form.elements.note.value.trim();
+    if (!reviewToken) {{ result.textContent = document.body.dataset.lang === 'zh' ? '请输入审核令牌。' : 'Review token is required.'; reviewTokenInput.focus(); return; }}
     if (!reviewer) {{ result.textContent = document.body.dataset.lang === 'zh' ? '请输入审核人姓名。' : 'Reviewer name is required.'; form.elements.reviewer.focus(); return; }}
     actions.forEach(action => action.disabled = true);
     result.textContent = document.body.dataset.lang === 'zh' ? '正在保存...' : 'Saving...';
     try {{
-      const response = await fetch('/dcriis/api/alignments/' + encodeURIComponent(row.dataset.alignmentId) + '/reviews', {{method: 'POST', headers: {{'Content-Type': 'application/json'}}, body: JSON.stringify({{status: button.dataset.action, reviewer, note}})}});
+      const response = await fetch('/dcriis/api/alignments/' + encodeURIComponent(row.dataset.alignmentId) + '/reviews', {{method: 'POST', headers: {{'Content-Type': 'application/json', 'Authorization': 'Bearer ' + reviewToken}}, body: JSON.stringify({{status: button.dataset.action, reviewer, note}})}});
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || ('HTTP ' + response.status));
       row.dataset.status = payload.status;

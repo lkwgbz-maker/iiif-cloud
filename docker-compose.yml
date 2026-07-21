@@ -7,6 +7,13 @@ services:
       CLOUD_IIIF_SOURCE: /data/cloud
       CLOUD_IIIF_HOST: 0.0.0.0
       CLOUD_IIIF_PORT: "8182"
+      CLOUD_IIIF_MAX_WIDTH: "4096"
+      CLOUD_IIIF_MAX_HEIGHT: "4096"
+      CLOUD_IIIF_MAX_AREA: "16777216"
+      DCRIIS_REVIEW_TOKEN: "${DCRIIS_REVIEW_TOKEN:-}"
+      DCRIIS_REVIEW_ALLOWED_ORIGINS: "${DCRIIS_REVIEW_ALLOWED_ORIGINS:-http://127.0.0.1:8182,http://localhost:8182}"
+      DCRIIS_REVIEW_RATE_LIMIT: "${DCRIIS_REVIEW_RATE_LIMIT:-30}"
+      DCRIIS_REVIEW_RATE_WINDOW: "${DCRIIS_REVIEW_RATE_WINDOW:-60}"
     volumes:
       - "E:/China_Culture_DB/01_Patterns/Cloud:/data/cloud:ro"
       - "./data:/app/data"

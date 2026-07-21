@@ -78,10 +78,14 @@ def negotiate_resource_media_type(accept: str | None) -> str | None:
     return None
 
 
+def encode_iiif_identifier(image_id: str) -> str:
+    return quote(image_id, safe=":")
+
+
 def iiif_base(handler: BaseHTTPRequestHandler, image_id: str | None = None) -> str:
     host = handler.headers.get("Host") or f"{HOST}:{PORT}"
     base = f"http://{host}/iiif/3"
-    return f"{base}/{image_id}" if image_id else base
+    return f"{base}/{encode_iiif_identifier(image_id)}" if image_id else base
 
 
 def iiif_service_url(handler: BaseHTTPRequestHandler, image_path: str) -> str:
@@ -232,7 +236,7 @@ def dcriis_conformance_json(
         "validation": f"{dcriis_api_base(handler)}/validation",
         "implements": [
             "DCRIIS Core Profile",
-            "IIIF Image API reuse pattern",
+            "IIIF Image API 3.0 Level 1",
             "W3C Web Annotation style tagging pattern",
             "JSON-LD resource description pattern",
         ],
@@ -246,6 +250,8 @@ def dcriis_conformance_json(
             "auditable entity alignment assertions",
             "core cultural metadata",
             "IIIF image service",
+            "IIIF Image API 3.0 Level 1",
+            "review write bearer-token gate",
             "IIIF region delivery",
             "W3C Web Annotation style annotation",
             "resource retrieval API",
@@ -255,6 +261,7 @@ def dcriis_conformance_json(
         "recommendedCapabilities": [
             "semantic tags",
             "IIIF presentation link",
+            "percentage-region and PNG image extensions",
             "CIDOC CRM class candidate",
             "source dataset statement",
             "human-readable profile evidence in the demo page",
@@ -262,7 +269,7 @@ def dcriis_conformance_json(
         "outOfScope": [
             "production auth",
             "complete CIDOC CRM mapping",
-            "full IIIF compliance",
+            "IIIF Image API Level 2 and independently validated Presentation API compliance",
             "full dataset cataloguing",
             "public rights clearance",
             "persistent external graph store",
