@@ -269,6 +269,7 @@ GitHub Pages 仅支持静态网站托管。若希望将 IIIF Collection / Manife
 ### 2. 性能
 
 - **图像缓存**：当前实现未内置缓存。高频访问场景下，建议在 Nginx 层或 CDN 层对 `*.jpg`、`*.png`、`info.json` 等静态响应进行缓存。
+- **DCRIIS metadata caches**: NPM snapshot validation, RDF graphs, RDF serialization, and SHACL reports are cached in process and invalidated when their source state changes. They reset on restart and do not cache rendered images.
 - **大图像处理**：Pillow 裁剪大分辨率 TIFF/PNG 时可能消耗较多内存与 CPU。若图库包含超大图像，建议：
   - 预生成金字塔瓦片（pyramid tiles）；
   - 或评估使用 [IIPImage](https://iipimage.sourceforge.io/)、[Cantaloupe](https://cantaloupe-project.github.io/) 等更专业的 IIIF 服务端。

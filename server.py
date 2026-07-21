@@ -6,6 +6,7 @@ import os
 import secrets
 import time
 from collections import deque
+from copy import deepcopy
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path, PurePosixPath
@@ -109,12 +110,27 @@ def build_inventory(source_dir: Path | None = None) -> dict[str, ImageItem]:
 INVENTORY: dict[str, ImageItem] = {}
 DIMENSIONS: dict[str, tuple[int, int]] = {}
 
+_RUNTIME_CACHE_LOCK = Lock()
+_INVENTORY_GENERATION = 0
+_GRAPH_BUNDLE_CACHE: tuple[tuple[Any, ...], dict[str, Any]] | None = None
+_GRAPH_SERIALIZATION_CACHE: dict[tuple[tuple[Any, ...], str], str] = {}
+_SHACL_REPORT_CACHE: tuple[tuple[Any, ...], dict[str, Any]] | None = None
+
+
+def clear_runtime_caches() -> None:
+    global _GRAPH_BUNDLE_CACHE, _SHACL_REPORT_CACHE
+
+    with _RUNTIME_CACHE_LOCK:
+        _GRAPH_BUNDLE_CACHE = None
+        _GRAPH_SERIALIZATION_CACHE.clear()
+        _SHACL_REPORT_CACHE = None
+
 
 def configure_source(
     source_dir: Path,
     naming_index_path: Path | None = None,
 ) -> dict[str, ImageItem]:
-    global SOURCE_DIR, NAMING_INDEX_PATH
+    global SOURCE_DIR, NAMING_INDEX_PATH, _INVENTORY_GENERATION
 
     root = Path(source_dir)
     inventory = build_inventory(root)
@@ -128,6 +144,8 @@ def configure_source(
     INVENTORY.update(inventory)
     DIMENSIONS.clear()
     dcriis_core.DCRIIS_RECORDS = None
+    _INVENTORY_GENERATION += 1
+    clear_runtime_caches()
     return INVENTORY
 
 
@@ -569,12 +587,14 @@ def dcriis_create_review(
     assertion = dcriis_sources.alignment_by_id(assertions, alignment_id)
     dcriis_review_events()
     try:
-        return dcriis_reviews.append_review(
+        review = dcriis_reviews.append_review(
             REVIEW_DATA_PATH,
             alignment_id,
             assertion["evidenceFingerprint"],
             payload,
         )
+        clear_runtime_caches()
+        return review
     except (OSError, json.JSONDecodeError) as exc:
         raise ReviewStoreError("Review store is unavailable") from exc
 
@@ -601,30 +621,72 @@ def dcriis_graph_source_records(handler: BaseHTTPRequestHandler) -> list[dict[st
     return records
 
 
-def dcriis_rdf_graph(handler: BaseHTTPRequestHandler) -> Any:
-    records = dcriis_core.dcriis_public_records(handler, INVENTORY)
-    source_records = dcriis_graph_source_records(handler)
-    return dcriis_graph.build_graph(
-        records,
-        dcriis_alignment_assertions(handler),
-        source_records,
+def _path_signature(path: Path) -> tuple[str, int | None, int | None]:
+    resolved = Path(path).resolve()
+    try:
+        stat = resolved.stat()
+    except OSError:
+        return str(resolved), None, None
+    return str(resolved), stat.st_mtime_ns, stat.st_size
+
+
+def _graph_state_key(
+    handler: BaseHTTPRequestHandler,
+    snapshot: dict[str, Any],
+) -> tuple[Any, ...]:
+    return (
+        app_base(handler),
+        _INVENTORY_GENERATION,
+        str(Path(NPM_SOURCE_ROOT).resolve()),
+        snapshot["version"],
+        snapshot["snapshotSha256"],
+        _path_signature(NAMING_INDEX_PATH),
+        _path_signature(REVIEW_DATA_PATH),
     )
 
 
+def _dcriis_graph_bundle(handler: BaseHTTPRequestHandler) -> dict[str, Any]:
+    global _GRAPH_BUNDLE_CACHE, _SHACL_REPORT_CACHE
+
+    snapshot = dcriis_npm_snapshot()
+    cache_key = _graph_state_key(handler, snapshot)
+    with _RUNTIME_CACHE_LOCK:
+        if _GRAPH_BUNDLE_CACHE is not None and _GRAPH_BUNDLE_CACHE[0] == cache_key:
+            return _GRAPH_BUNDLE_CACHE[1]
+
+        records = dcriis_core.dcriis_public_records(handler, INVENTORY)
+        source_records = dcriis_graph_source_records(handler)
+        alignments = dcriis_alignment_assertions(handler)
+        graph = dcriis_graph.build_graph(records, alignments, source_records)
+        bundle = {
+            "cacheKey": cache_key,
+            "graph": graph,
+            "resourceCount": len(records),
+            "sourceRecordCount": len(source_records),
+            "alignmentCount": len(alignments),
+        }
+        _GRAPH_BUNDLE_CACHE = (cache_key, bundle)
+        _GRAPH_SERIALIZATION_CACHE.clear()
+        _SHACL_REPORT_CACHE = None
+        return bundle
+
+
+def dcriis_rdf_graph(handler: BaseHTTPRequestHandler) -> Any:
+    return _dcriis_graph_bundle(handler)["graph"]
+
+
 def dcriis_graph_json(handler: BaseHTTPRequestHandler) -> dict[str, Any]:
-    records = dcriis_core.dcriis_public_records(handler, INVENTORY)
-    source_records = dcriis_graph_source_records(handler)
-    alignments = dcriis_alignment_assertions(handler)
-    graph = dcriis_graph.build_graph(records, alignments, source_records)
+    bundle = _dcriis_graph_bundle(handler)
+    graph = bundle["graph"]
     api_base = dcriis_api_base(handler)
     return {
         "@context": f"{api_base}/profile/context.jsonld",
         "id": f"{api_base}/graph",
         "type": "DCRIISGraphService",
         "visualization": f"{app_base(handler)}/dcriis/graph",
-        "resourceCount": len(records),
-        "sourceRecordCount": len(source_records),
-        "alignmentCount": len(alignments),
+        "resourceCount": bundle["resourceCount"],
+        "sourceRecordCount": bundle["sourceRecordCount"],
+        "alignmentCount": bundle["alignmentCount"],
         "tripleCount": len(graph),
         "store": "RDFLib in-memory graph",
         "readOnly": True,
@@ -638,19 +700,43 @@ def dcriis_graph_json(handler: BaseHTTPRequestHandler) -> dict[str, Any]:
     }
 
 
+def _serialized_graph(handler: BaseHTTPRequestHandler, media_format: str) -> str:
+    bundle = _dcriis_graph_bundle(handler)
+    cache_key = (bundle["cacheKey"], media_format)
+    with _RUNTIME_CACHE_LOCK:
+        cached = _GRAPH_SERIALIZATION_CACHE.get(cache_key)
+        if cached is not None:
+            return cached
+        serialized = dcriis_graph.serialize_graph(bundle["graph"], media_format)
+        _GRAPH_SERIALIZATION_CACHE[cache_key] = serialized
+        return serialized
+
+
 def dcriis_graph_turtle(handler: BaseHTTPRequestHandler) -> str:
-    return dcriis_graph.serialize_graph(dcriis_rdf_graph(handler), "turtle")
+    return _serialized_graph(handler, "turtle")
 
 
 def dcriis_graph_jsonld(handler: BaseHTTPRequestHandler) -> str:
-    return dcriis_graph.serialize_graph(dcriis_rdf_graph(handler), "json-ld")
+    return _serialized_graph(handler, "json-ld")
 
 
 def dcriis_shacl_report_json(handler: BaseHTTPRequestHandler) -> dict[str, Any]:
-    return dcriis_graph.validate_graph(
-        dcriis_rdf_graph(handler),
-        dcriis_core.load_dcriis_profile_shapes(),
+    global _SHACL_REPORT_CACHE
+
+    bundle = _dcriis_graph_bundle(handler)
+    cache_key = (
+        bundle["cacheKey"],
+        _path_signature(dcriis_core.DCRIIS_PROFILE_SHAPES_PATH),
     )
+    with _RUNTIME_CACHE_LOCK:
+        if _SHACL_REPORT_CACHE is not None and _SHACL_REPORT_CACHE[0] == cache_key:
+            return deepcopy(_SHACL_REPORT_CACHE[1])
+        report = dcriis_graph.validate_graph(
+            bundle["graph"],
+            dcriis_core.load_dcriis_profile_shapes(),
+        )
+        _SHACL_REPORT_CACHE = (cache_key, report)
+        return deepcopy(report)
 
 
 def dcriis_sparql_json(handler: BaseHTTPRequestHandler, query: str) -> dict[str, Any]:

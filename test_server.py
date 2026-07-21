@@ -1328,6 +1328,12 @@ class DcriisReviewIntegrationTests(unittest.TestCase):
         self.assertTrue(any(event[:2] == ("header", "Retry-After") for event in second.events))
 
 class DcriisGraphTests(unittest.TestCase):
+    def setUp(self):
+        server.clear_runtime_caches()
+
+    def tearDown(self):
+        server.clear_runtime_caches()
+
     def build_graph(self):
         records = dcriis_core.dcriis_public_records(DummyHandler(), server.INVENTORY)
         alignments = server.dcriis_alignment_assertions(DummyHandler())
@@ -1369,6 +1375,49 @@ class DcriisGraphTests(unittest.TestCase):
         self.assertIn("@prefix dcriis:", turtle)
         self.assertIn("http://127.0.0.1:8182/id/Tang_Cloud_001", turtle)
         self.assertIn("http://127.0.0.1:8182/id/Tang_Cloud_001", jsonld)
+
+    def test_runtime_graph_cache_reuses_graph_until_review_state_changes(self):
+        with TemporaryDirectory() as directory:
+            review_path = Path(directory) / "reviews.json"
+            with (
+                patch.object(server, "REVIEW_DATA_PATH", review_path),
+                patch.object(dcriis_graph, "build_graph", wraps=dcriis_graph.build_graph) as build,
+            ):
+                first = server.dcriis_rdf_graph(DummyHandler())
+                second = server.dcriis_rdf_graph(DummyHandler())
+                review_path.write_text(
+                    json.dumps({"reviews": []}) + "\n",
+                    encoding="utf-8",
+                )
+                third = server.dcriis_rdf_graph(DummyHandler())
+
+        self.assertIs(first, second)
+        self.assertIsNot(second, third)
+        self.assertEqual(build.call_count, 2)
+
+    def test_runtime_graph_cache_reuses_serialization_and_shacl_report(self):
+        with (
+            patch.object(
+                dcriis_graph,
+                "serialize_graph",
+                wraps=dcriis_graph.serialize_graph,
+            ) as serialize,
+            patch.object(
+                dcriis_graph,
+                "validate_graph",
+                wraps=dcriis_graph.validate_graph,
+            ) as validate,
+        ):
+            first_turtle = server.dcriis_graph_turtle(DummyHandler())
+            second_turtle = server.dcriis_graph_turtle(DummyHandler())
+            first_report = server.dcriis_shacl_report_json(DummyHandler())
+            first_report["conforms"] = False
+            second_report = server.dcriis_shacl_report_json(DummyHandler())
+
+        self.assertEqual(first_turtle, second_turtle)
+        self.assertEqual(serialize.call_count, 1)
+        self.assertEqual(validate.call_count, 1)
+        self.assertTrue(second_report["conforms"])
 
     def test_graph_contains_alignment_assertion_and_source_record(self):
         graph = self.build_graph()
@@ -1649,6 +1698,7 @@ class DcriisNpmSnapshotTests(unittest.TestCase):
     CIDS = ["2560", "3319", "55377", "6978", "6784", "25988", "55814", "46282", "48999", "44988"]
 
     def setUp(self):
+        dcriis_source_npm.clear_snapshot_cache()
         self.directory = TemporaryDirectory()
         self.root = Path(self.directory.name)
         self.version = "fixture"
@@ -1656,6 +1706,7 @@ class DcriisNpmSnapshotTests(unittest.TestCase):
         self._write_valid_snapshot()
 
     def tearDown(self):
+        dcriis_source_npm.clear_snapshot_cache()
         self.directory.cleanup()
 
     @staticmethod
@@ -1760,6 +1811,31 @@ class DcriisNpmSnapshotTests(unittest.TestCase):
         self.assertEqual(len(snapshot["records"]), 10)
         self.assertTrue(all(item["sourceId"].startswith("npm-U-") for item in snapshot["records"]))
         self.assertTrue(all(len(item["manifestSha256"]) == 64 for item in snapshot["records"]))
+
+    def test_npm_snapshot_cache_reuses_validation_without_sharing_mutations(self):
+        with patch.object(
+            dcriis_source_npm,
+            "_sha256",
+            wraps=dcriis_source_npm._sha256,
+        ) as digest:
+            first = dcriis_source_npm.load_snapshot(self.root)
+            validation_hashes = digest.call_count
+            first["records"].clear()
+            second = dcriis_source_npm.load_snapshot(self.root)
+
+        self.assertGreater(validation_hashes, 1)
+        self.assertEqual(digest.call_count, validation_hashes)
+        self.assertEqual(len(second["records"]), 10)
+
+    def test_npm_snapshot_cache_invalidates_when_pointer_changes(self):
+        dcriis_source_npm.load_snapshot(self.root)
+        (self.root / "current.json").write_text(
+            json.dumps({"version": self.version, "snapshotSha256": "0" * 64}),
+            encoding="utf-8",
+        )
+
+        with self.assertRaises(dcriis_source_npm.SourceSnapshotError):
+            dcriis_source_npm.load_snapshot(self.root)
 
     def test_npm_snapshot_loader_rejects_pointer_checksum_mismatch(self):
         (self.root / "current.json").write_text(

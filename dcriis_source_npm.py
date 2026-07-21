@@ -3,8 +3,10 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from copy import deepcopy
 from html.parser import HTMLParser
 from pathlib import Path, PurePosixPath
+from threading import Lock
 from typing import Any, Mapping
 
 from PIL import Image
@@ -14,6 +16,17 @@ DATASET_ID = "national-palace-museum-iiif"
 EXPECTED_RECORD_COUNT = 10
 _VERSION_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 _SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
+
+_SNAPSHOT_CACHE_LOCK = Lock()
+_SNAPSHOT_CACHE: dict[Path, tuple[tuple[str, str], dict[str, Any]]] = {}
+
+
+def clear_snapshot_cache(root: Path | None = None) -> None:
+    with _SNAPSHOT_CACHE_LOCK:
+        if root is None:
+            _SNAPSHOT_CACHE.clear()
+        else:
+            _SNAPSHOT_CACHE.pop(Path(root).resolve(), None)
 
 
 class SourceSnapshotError(RuntimeError):
@@ -295,8 +308,9 @@ def parse_manifest(document: Any) -> dict[str, Any]:
         "iiifImageService": service_id.rstrip("/"),
         "license": _metadata_value(document.get("license")),
     }
-def load_snapshot(root: Path) -> dict[str, Any]:
-    root = Path(root)
+
+
+def _snapshot_pointer(root: Path) -> tuple[str, str]:
     pointer = _load_json(root / "current.json", "NPM snapshot pointer")
     if not isinstance(pointer, dict):
         raise SourceSnapshotError("NPM snapshot pointer must be an object")
@@ -308,7 +322,14 @@ def load_snapshot(root: Path) -> dict[str, Any]:
         pointer.get("snapshotSha256"),
         "NPM snapshot pointer hash",
     )
+    return version, expected_snapshot_hash
 
+
+def _load_snapshot_uncached(
+    root: Path,
+    version: str,
+    expected_snapshot_hash: str,
+) -> dict[str, Any]:
     snapshot_dir = root / "snapshots" / version
     snapshot_path = snapshot_dir / "snapshot.json"
     if _sha256(snapshot_path) != expected_snapshot_hash:
@@ -372,6 +393,21 @@ def load_snapshot(root: Path) -> dict[str, Any]:
         "snapshotSha256": expected_snapshot_hash,
         "records": records,
     }
+
+
+def load_snapshot(root: Path) -> dict[str, Any]:
+    root = Path(root).resolve()
+    version, expected_snapshot_hash = _snapshot_pointer(root)
+    cache_key = (version, expected_snapshot_hash)
+
+    with _SNAPSHOT_CACHE_LOCK:
+        cached = _SNAPSHOT_CACHE.get(root)
+        if cached is not None and cached[0] == cache_key:
+            return deepcopy(cached[1])
+
+        snapshot = _load_snapshot_uncached(root, version, expected_snapshot_hash)
+        _SNAPSHOT_CACHE[root] = (cache_key, snapshot)
+        return deepcopy(snapshot)
 
 def load_snapshot_from_directory_for_refresh(
     snapshot_dir: Path,
