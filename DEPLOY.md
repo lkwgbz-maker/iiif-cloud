@@ -13,6 +13,7 @@
 | `CLOUD_IIIF_SOURCE` | `E:\China_Culture_DB\01_Patterns\Cloud` | 源图像目录绝对路径 |
 | `CLOUD_IIIF_HOST` | `127.0.0.1` | 服务监听地址 |
 | `CLOUD_IIIF_PORT` | `8182` | 服务监听端口 |
+| `PUBLIC_BASE_URL` | 空 | 对外公开的 HTTP(S) 基址；HTTPS 反向代理部署时必须设置 |
 | `DCRIIS_CORE_RECORDS` | `./data/dcriis_core_records.json` | DCRIIS 数据文件路径 |
 
 ### 设置示例
@@ -188,6 +189,7 @@ WorkingDirectory=/opt/iiif-cloud
 Environment="CLOUD_IIIF_SOURCE=/var/lib/iiif-cloud/images"
 Environment="CLOUD_IIIF_HOST=0.0.0.0"
 Environment="CLOUD_IIIF_PORT=8182"
+Environment="PUBLIC_BASE_URL=https://iiif.example.org"
 ExecStart=/opt/iiif-cloud/.venv/bin/python /opt/iiif-cloud/server.py
 Restart=on-failure
 RestartSec=5
@@ -205,6 +207,8 @@ sudo systemctl status iiif-cloud
 ```
 
 ### 5. 使用 Nginx 反向代理（可选）
+
+反向代理部署前设置 `PUBLIC_BASE_URL=https://iiif.example.org`（替换为真实域名）。服务只信任该显式配置来生成 IIIF、Manifest、JSON-LD 与 RDF 持久 URI；不会根据 `Host` 或 `X-Forwarded-Proto` 推断公网地址。
 
 ```nginx
 server {
@@ -295,5 +299,6 @@ GitHub Pages 仅支持静态网站托管。若希望将 IIIF Collection / Manife
 - [ ] Docker 用户已确认卷挂载路径与权限（建议只读）
 - [ ] 防火墙 / 安全组已开放必要端口
 - [ ] 生产环境已配置反向代理与 HTTPS
+- [ ] HTTPS 部署已设置与真实域名一致的 `PUBLIC_BASE_URL`
 - [ ] 已考虑图像缓存策略（Nginx / CDN）
 - [ ] 日志已配置收集与轮转

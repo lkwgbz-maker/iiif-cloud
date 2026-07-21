@@ -13,6 +13,8 @@ from typing import Any
 from urllib.parse import quote
 from uuid import uuid4
 
+import dcriis_core
+
 
 VALID_STATUSES = {"approved", "rejected"}
 REVIEWER_MAX_LENGTH = 120
@@ -23,11 +25,11 @@ _WRITE_LOCK = threading.Lock()
 
 
 def _app_base(handler: BaseHTTPRequestHandler) -> str:
-    return f"http://{handler.headers.get('Host') or '127.0.0.1:8182'}"
+    return dcriis_core.app_base(handler)
 
 
 def _api_base(handler: BaseHTTPRequestHandler) -> str:
-    return f"{_app_base(handler)}/dcriis/api"
+    return dcriis_core.dcriis_api_base(handler)
 
 
 def _alignment_reviews_uri(handler: BaseHTTPRequestHandler, alignment_id: str) -> str:

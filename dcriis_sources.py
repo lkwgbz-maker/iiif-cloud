@@ -6,6 +6,7 @@ from http.server import BaseHTTPRequestHandler
 from typing import Any, Iterable, Mapping
 from urllib.parse import quote
 
+import dcriis_core
 import dcriis_source_naming
 import dcriis_source_npm
 
@@ -16,11 +17,11 @@ load_naming_index = dcriis_source_naming.load_naming_index
 
 
 def _app_base(handler: BaseHTTPRequestHandler) -> str:
-    return f"http://{handler.headers.get('Host') or '127.0.0.1:8182'}"
+    return dcriis_core.app_base(handler)
 
 
 def _api_base(handler: BaseHTTPRequestHandler) -> str:
-    return f"{_app_base(handler)}/dcriis/api"
+    return dcriis_core.dcriis_api_base(handler)
 
 
 def source_dataset_uri(

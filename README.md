@@ -174,6 +174,14 @@ CLOUD_IIIF_PORT=8182 \
 python server.py
 ```
 
+公开部署在 HTTPS 反向代理后时，请显式设置公开基址：
+
+```bash
+PUBLIC_BASE_URL="https://iiif.example.org" python server.py
+```
+
+`PUBLIC_BASE_URL` 可包含部署子路径，末尾 `/` 会被移除。设置后，IIIF、Manifest、DCRIIS API、JSON-LD、审核与 RDF 标识符都以该地址生成，并忽略请求的 `Host`。本机部署可以不设置，继续使用当前请求地址。
+
 **方式 B：Windows PowerShell**
 
 ```powershell
@@ -291,6 +299,7 @@ After Docker Desktop is installed and running:
 ```powershell
 cd E:\iiif-cloud
 $env:DCRIIS_REVIEW_TOKEN = '<long-random-admin-token>'
+# 公网部署时设置：$env:PUBLIC_BASE_URL = 'https://iiif.example.org'
 docker compose config
 docker compose build
 docker compose up
