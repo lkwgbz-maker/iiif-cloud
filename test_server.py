@@ -22,6 +22,40 @@ import dcriis_source_npm
 import dcriis_view
 import scripts.refresh_npm_source as refresh_npm_source
 import server
+from test_support import create_cloud_fixture, create_npm_snapshot_fixture
+
+
+_TEST_CLOUD_DIRECTORY = None
+_TEST_NPM_DIRECTORY = None
+_ORIGINAL_SOURCE_DIR = server.SOURCE_DIR
+_ORIGINAL_NAMING_INDEX_PATH = server.NAMING_INDEX_PATH
+_ORIGINAL_NPM_SOURCE_ROOT = server.NPM_SOURCE_ROOT
+
+
+def setUpModule():
+    global _TEST_CLOUD_DIRECTORY, _TEST_NPM_DIRECTORY
+
+    _TEST_CLOUD_DIRECTORY = TemporaryDirectory()
+    cloud_root = Path(_TEST_CLOUD_DIRECTORY.name)
+    create_cloud_fixture(cloud_root)
+    server.configure_source(cloud_root)
+
+    _TEST_NPM_DIRECTORY = TemporaryDirectory()
+    npm_root = Path(_TEST_NPM_DIRECTORY.name)
+    server.NPM_SOURCE_ROOT = create_npm_snapshot_fixture(npm_root)
+
+
+def tearDownModule():
+    server.INVENTORY.clear()
+    server.DIMENSIONS.clear()
+    server.SOURCE_DIR = _ORIGINAL_SOURCE_DIR
+    server.NAMING_INDEX_PATH = _ORIGINAL_NAMING_INDEX_PATH
+    server.NPM_SOURCE_ROOT = _ORIGINAL_NPM_SOURCE_ROOT
+    dcriis_core.DCRIIS_RECORDS = None
+    if _TEST_NPM_DIRECTORY is not None:
+        _TEST_NPM_DIRECTORY.cleanup()
+    if _TEST_CLOUD_DIRECTORY is not None:
+        _TEST_CLOUD_DIRECTORY.cleanup()
 
 
 class ImageRegionTests(unittest.TestCase):
@@ -1945,8 +1979,8 @@ class DcriisNpmMatchingTests(unittest.TestCase):
             score(self.local("cloud motif", (618, 907)), self.npm("cloud pattern", (1644, 1912)))
         )
 
-    def test_real_snapshot_generates_fourteen_conservative_candidates(self):
-        root = Path(__file__).resolve().parent / "data" / "sources" / "npm"
+    def test_fixture_snapshot_generates_fourteen_conservative_candidates(self):
+        root = server.NPM_SOURCE_ROOT
         snapshot = dcriis_source_npm.load_snapshot(root)
         resources = dcriis_core.load_dcriis_records(server.INVENTORY)
 

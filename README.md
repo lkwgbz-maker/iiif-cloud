@@ -18,7 +18,7 @@ Run the offline test suite with the existing virtual environment:
 
 ```powershell
 cd E:\iiif-cloud
-& .\.venv\Scripts\python.exe -m unittest -v test_server.py
+& .\.venv\Scripts\python.exe -m unittest discover -v
 ```
 - **图像服务**：将本地图库中的云纹图片发布为 IIIF Image API 3.0 Level 1 图像服务，支持规范区域裁剪、受限缩放、0 度旋转以及 JPEG/PNG 输出。
 - **展陈浏览**：自动生成 IIIF Collection 与 Manifest，可直接在兼容的 IIIF 阅览器（如 Mirador、Universal Viewer）中打开。
@@ -349,7 +349,17 @@ http://127.0.0.1:8182/iiif/3/ChunqiuZhanguo%2FChunqiuZhanguo_Cloud_001_detail.pn
 ### 6. 运行测试
 
 ```bash
-python test_server.py
+python -m unittest discover -v
+```
+
+The default suite creates temporary cloud images, naming data, and an integrity-checked NPM snapshot. It does not require the external E: drive collection or network access.
+
+Optional real-data integration checks are enabled explicitly:
+
+```powershell
+$env:CLOUD_IIIF_INTEGRATION_SOURCE = 'E:\China_Culture_DB\01_Patterns\Cloud'
+$env:DCRIIS_NPM_INTEGRATION_SOURCE = 'E:\path\to\validated\npm'
+python -m unittest -v test_integration.py
 ```
 
 ---

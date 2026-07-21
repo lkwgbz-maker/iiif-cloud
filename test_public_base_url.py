@@ -1,5 +1,6 @@
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import dcriis_core
@@ -7,6 +8,7 @@ import dcriis_graph
 import dcriis_reviews
 import dcriis_sources
 import server
+from test_support import create_cloud_fixture
 
 
 class DummyHandler:
@@ -14,6 +16,23 @@ class DummyHandler:
 
 
 class PublicBaseUrlTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.original_source_dir = server.SOURCE_DIR
+        cls.original_naming_index_path = server.NAMING_INDEX_PATH
+        cls.directory = TemporaryDirectory()
+        create_cloud_fixture(Path(cls.directory.name))
+        server.configure_source(Path(cls.directory.name))
+
+    @classmethod
+    def tearDownClass(cls):
+        server.INVENTORY.clear()
+        server.DIMENSIONS.clear()
+        server.SOURCE_DIR = cls.original_source_dir
+        server.NAMING_INDEX_PATH = cls.original_naming_index_path
+        dcriis_core.DCRIIS_RECORDS = None
+        cls.directory.cleanup()
+
     def test_public_base_url_is_normalized_and_ignores_host_header(self):
         with patch.object(
             dcriis_core,
